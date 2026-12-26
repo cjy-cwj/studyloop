@@ -1,0 +1,2374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="StudyLoop 在本机连播课程、批量演示四则运算、批改自备题库并整理错题。无需注册。">
+<meta name="theme-color" content="#f6f7f2">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-tH3jPj24Kt15UM7YphM9oEsb7wOuScY5v8CGhOL13Ww='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>StudyLoop · 学练助手</title>
+<style>
+:root{
+  color-scheme:light;--bg:#f6f7f2;--card:#fff;--ink:#162f29;--pine:#174c3b;--accent:#dbf595;
+  --weak:#62726b;--line:#dfe5dc;--wash:#eff4eb;--soft:#f5f7f3;--red:#a73a26;--gold:#995419;
+  --shadow:0 2px 3px #112d2410,0 10px 26px #27413104;
+  font:15px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;
+  color:var(--ink);background:var(--bg);font-synthesis:none;text-rendering:optimizeLegibility
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,ol,ul,figure{margin:0}
+body{min-height:100vh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+h1,h2,h3{letter-spacing:-.025em;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+h1{font-size:clamp(26px,3.1vw,34px)}h2{font-size:19px}h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit;min-width:0}
+button,a,select,input[type=range],input[type=file]{touch-action:manipulation;cursor:pointer}
+button{background:none;border:0;padding:0}button:disabled{cursor:default;opacity:.46}
+a{text-underline-offset:3px;color:var(--pine)}button,a,select{transition:background-color .15s,color .15s,box-shadow .15s,transform .15s}
+button:not(:disabled):active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ce7b28;outline-offset:4px}
+input,select,textarea{background:white;border:1px solid #cdd8cd;border-radius:11px;padding:10px 13px;max-width:100%}
+select{padding:8px 27px 8px 11px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%23395348' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 9px center;appearance:none;font-size:14px}
+textarea{resize:vertical;min-height:132px;overflow:auto;line-height:1.6}
+input:focus,textarea:focus,select:focus{border-color:#497a5f}
+label{font-weight:600;font-size:14px}
+code{font-family:"Cascadia Mono",Consolas,monospace;overflow-wrap:anywhere}
+::selection{background:#d6efac;color:#142f25}
+.symbols{position:absolute;height:0;width:0;overflow:hidden}
+.ico{height:19px;width:19px;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none;vertical-align:middle}
+.frame{width:min(1180px,calc(100% - 100px));margin-inline:auto}
+.topbar{border-bottom:1px solid var(--line);background:#fff}
+.header-inner,.brand,.header-inner nav,.nav-item,.button,.icon-btn,.play,.between,.page-heading,.control,.playline,.player-caption,.chip,.foot,.foot>*,.dialog-head,.action-row,.inline,.status-note,.badge-row{display:flex;align-items:center}
+.header-inner{height:75px;justify-content:space-between;gap:20px}
+.brand{gap:10px;text-decoration:none;font:750 24px/1 "Segoe UI",Arial,sans-serif;letter-spacing:-1.15px;color:var(--ink)}
+.header-inner nav{gap:28px;align-self:stretch}
+.nav-item{height:100%;position:relative;gap:8px;padding:0 4px;color:var(--weak);font-weight:600}
+.nav-item[aria-current=page],.nav-item:hover{color:var(--pine)}
+.nav-item[aria-current=page]::after{content:"";position:absolute;height:3px;background:var(--pine);left:0;right:0;bottom:-1px;border-radius:4px 4px 0 0}
+.counter{font-size:11px;min-width:18px;height:18px;line-height:18px;border-radius:8px;background:#f3d7be;color:#87381a}
+.button,.icon-btn,.play{justify-content:center;gap:8px;flex:none;font-weight:600;line-height:1.35}
+.button{min-height:45px;padding:11px 18px;border:1px solid transparent;border-radius:12px;letter-spacing:.01em}
+.button.compact{font-size:14px;min-height:39px;padding:9px 14px;border-radius:11px}
+.compact .ico{width:17px;height:17px}
+.primary{background:#184e3e;color:#fff;box-shadow:0 2px 3px #19342612}.primary:hover:not(:disabled){background:#0f3a2e}
+.outline{border-color:#d7dfd6;background:white}.outline:hover:not(:disabled){background:#f0f5ec;border-color:#b9c7b9}
+.lime{background:var(--accent);color:#15372c}.lime:hover{background:#c7ed6a}
+.soft{background:#e8f2de;color:var(--pine)}.soft:hover{background:#ddecce}
+.danger{background:#ffede6;color:var(--red)}.danger:hover{background:#fdded3}
+.icon-btn{height:36px;width:36px;border-radius:10px;color:var(--weak)}
+.icon-btn:hover:not(:disabled){background:#153f3210;color:var(--pine)}
+.link{color:var(--pine);font-weight:600}.link:hover{text-decoration:underline;text-underline-offset:4px}
+main{flex:1;padding:36px 0 20px}.page-heading,.control,.between,.foot,.player-caption,.dialog-head{justify-content:space-between;gap:14px}
+.page-heading{margin-bottom:23px;flex-wrap:wrap}
+.muted,.small,.kicker,.foot{color:var(--weak)}.muted{font-size:14px;margin-top:6px}
+.small,.kicker{font-size:13px;line-height:1.65}.kicker{font-weight:600;letter-spacing:.02em}
+.learn-grid,.work-grid{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(302px,1fr);gap:25px;align-items:start}
+.learn-grid>* ,.work-grid>*,.between>*,.player-caption>*,.header-inner>*,.control>*{min-width:0}
+.side{display:grid;gap:18px}
+.panel{padding:23px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);min-width:0}
+.panel h2 .ico{margin-right:8px;vertical-align:-3px}
+.queue{padding-bottom:14px}
+.segment{display:grid;grid-template-columns:1fr 1fr;background:#eef1ec;padding:4px;border-radius:12px;gap:3px;margin:18px 0 10px}
+.segment button{padding:8px 5px;border-radius:9px;color:var(--weak);font-size:14px;font-weight:600}
+.segment button[aria-pressed=true]{background:white;color:var(--pine);box-shadow:0 1px 4px #132b291c}
+.lesson-rows{max-height:340px;overflow:auto;margin-inline:-8px;padding:2px;scrollbar-width:thin}
+.lesson-line{display:flex;align-items:center;gap:3px;padding:3px;border-radius:13px;margin-bottom:4px}
+.lesson-line:last-child{margin-bottom:0}.lesson-line.active{background:#edf4e8}
+.lesson-line:hover:not(.active){background:#f6f8f4}
+.lesson-line .remove{flex:0 0 30px}
+.lesson-link{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 7px;width:100%;min-width:0;border-radius:10px}
+.lesson-link>.meta{flex:1;min-width:0}
+.lesson-link strong{display:block;font-weight:650;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lesson-link .small{display:block;font-size:12px;margin-top:3px}.lesson-link .done{color:var(--pine)}
+.number{display:grid;place-items:center;width:46px;height:44px;border-radius:11px;flex:none;color:var(--pine);font:700 19px/1 "Segoe UI","Arial",sans-serif;letter-spacing:-.03em;background:#e7eee5}
+.mint{background:#d8ecdf}.peach{background:#fae2d0}.lavender{background:#e5e2f6}
+.marks{height:5px;border-radius:12px;overflow:hidden;background:#e4ebdf;margin-top:15px}
+.marks>i{display:block;height:100%;border-radius:inherit;background:#387651}
+.control{margin-top:18px;gap:8px}.control select{max-width:63%;text-overflow:ellipsis}.rules .small{margin-top:13px}
+.rules .small,.hint-copy,.review-row p{overflow-wrap:anywhere}
+.player{background:#123c32;border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.stage{position:relative;overflow:hidden;background:#172d29;aspect-ratio:1.96;isolation:isolate;container-type:inline-size}
+.stage>video{width:100%;height:100%;object-fit:contain;display:block;background:#111d1a}
+.poster,.no-file{height:100%;position:relative;overflow:hidden}
+.poster{color:#113d32;display:flex;align-items:center;padding:5.5%;text-align:left;width:100%}
+.poster::before{content:"";position:absolute;width:58%;aspect-ratio:1;right:-16%;top:-35%;border:1px solid #ffffff9e;border-radius:50%;box-shadow:0 0 0 28px #ffffff19,0 0 0 56px #ffffff12}
+.poster-copy{width:54%;z-index:1}
+.poster h2{font-size:clamp(22px,5.65cqw,48px);line-height:1.22;letter-spacing:-.04em;font-weight:750;white-space:pre-line;text-wrap:balance}
+.poster p{margin-top:2.3cqw;font-size:clamp(13px,2.15cqw,18px);max-width:95%;line-height:1.7;min-height:3.4em}
+.poster-meta{font-size:clamp(11px,1.75cqw,14px);display:inline-flex;align-items:center;gap:8px;font-weight:650;letter-spacing:.04em;margin-bottom:3.2cqw}
+.poster-meta::before{content:"";height:8px;width:8px;border-radius:100%;background:#29644c}
+.poster>svg{position:absolute;width:46%;right:2.5%;top:50%;transform:translateY(-50%)}
+.poster-steps{position:absolute;bottom:5.7%;display:flex;gap:5px}
+.poster-steps i{background:#214a3b2b;width:14px;height:4px;border-radius:10px}.poster-steps i.on{background:#245840;width:27px}
+.transport{padding:12px 21px 15px}
+.playline{gap:10px;color:#fff;margin-top:5px}
+.playline .icon-btn{color:white;height:36px;width:35px}.playline .icon-btn:hover:not(:disabled){background:#ffffff1e;color:white}
+.play{color:#11372e;background:var(--accent);height:42px;width:42px;border-radius:50%}
+.play:hover{background:#cdef81}
+.time{font-variant-numeric:tabular-nums;color:#ecf1e8;font-size:13px;letter-spacing:.05em}
+.rate-wrap{margin-left:auto}.rate-wrap select{background:#ffffff18;color:white;padding:6px 10px;border:0;text-align:center;min-width:53px}
+.rate-wrap select option{background:white;color:#14372c}
+#timeline{--amount:0%;appearance:none;border:0;width:100%;height:18px;background:transparent;margin:0;display:block;padding:0;outline-offset:1px}
+#timeline::-webkit-slider-runnable-track{height:4px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--amount),#ffffff3d var(--amount))}
+#timeline::-moz-range-track{height:4px;border-radius:5px;background:linear-gradient(to right,var(--accent) var(--amount),#ffffff3d var(--amount))}
+#timeline::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:var(--accent);margin-top:-4px;border-radius:50%}
+#timeline::-moz-range-thumb{height:11px;width:11px;border:0;background:var(--accent);border-radius:50%}
+.player-caption{padding:20px 3px 0}.player-caption h2{font-size:23px;margin-top:4px}
+.no-file,.empty{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:26px 16px;gap:12px}
+.no-file{color:#fff;background:radial-gradient(ellipse at 80% 0,#326857,#102d28 78%)}.no-file p{max-width:420px;color:#d7e5db;font-size:14px}
+.no-file h2{font-size:21px}.no-file>.ico,.empty>.ico{width:42px;height:42px;stroke-width:1.4}
+.empty>.ico{color:#708577}.no-file>.ico{color:var(--accent)}
+.empty p{max-width:460px;color:var(--weak);font-size:14px}
+.foot{padding:22px 0 28px;font-size:13px;border-top:1px solid var(--line);margin-top:28px;flex-wrap:wrap}
+.foot>*{gap:8px}.foot .ico{width:16px;height:16px}.divider{color:#acb9ae;margin-inline:5px}
+.foot .site-tools{gap:18px}
+.site-tools a{text-decoration:none}
+@media(max-width:640px){.foot .site-tools{order:3;width:100%}}
+.warning,.info-box{color:#75431b;background:#fff2db;line-height:1.6;font-size:14px;border-radius:12px;margin-top:14px;padding:13px 16px;overflow-wrap:anywhere}
+.info-box{color:var(--pine);background:#ebf4e8}
+.warning[role=alert]{color:var(--red);background:#ffebe4}
+.action-row,.inline,.status-note,.badge-row{gap:10px;flex-wrap:wrap}.action-row{margin-top:20px}
+.on-dark{background:var(--pine);color:white}.on-dark .small,.on-dark .muted{color:#dfebdd}
+.big-card{padding:clamp(24px,3.5vw,42px)}
+.big-card h2{font-size:clamp(22px,2.4vw,30px);line-height:1.5}
+.chip{display:inline-flex;gap:6px;font-size:12px;letter-spacing:.025em;font-weight:650;padding:5px 10px;border-radius:9px;background:#e9f1e3;color:var(--pine)}
+.chip.orange{color:#8e4a1a;background:#ffead8}
+.badge-row{margin-bottom:20px}
+.bank-grid{display:grid;gap:14px}.bank-row{padding:18px 20px;display:flex;align-items:center;background:white;gap:16px;border:1px solid var(--line);border-radius:15px;min-width:0}
+.bank-row.current{border-color:#609373;box-shadow:0 0 0 1px #609373}
+.bank-open{display:flex;align-items:center;gap:15px;flex:1;text-align:left;min-width:0}
+.bank-open>div:not(.number){min-width:0;flex:1}
+.bank-open h2{font-size:17px;overflow-wrap:anywhere}
+.bank-open .small{margin-top:4px}
+.bank-label{font-size:13px;font-weight:650;letter-spacing:.06em;color:#586e61;margin:25px 0 10px}
+.bank-actions{display:flex;flex-wrap:wrap;gap:8px}.bank-actions .button{padding:8px 13px;min-height:38px;font-size:14px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.metric{padding:17px;border-radius:13px;background:var(--soft);display:flex;flex-direction:column;gap:3px}
+.metric strong{font-size:29px;line-height:1.35;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.metric span{color:var(--weak);font-size:13px}
+.practice-card{padding:clamp(20px,3vw,36px)}
+#prompt{font-size:clamp(21px,2.3vw,28px);line-height:1.55;white-space:pre-wrap}
+.answers{display:grid;gap:11px;margin-top:26px}
+.choice{width:100%;border:1.5px solid #d7ded6;border-radius:13px;padding:13px 17px;display:flex;align-items:center;gap:14px;text-align:left;line-height:1.6}
+.choice>span:nth-child(2){overflow-wrap:anywhere;flex:1;min-width:0;white-space:pre-wrap}
+.choice:hover:not(:disabled),.choice[aria-pressed=true]{border-color:#46745e;background:#f1f6ed}
+.choice:disabled{opacity:1}
+.letter{font-weight:650;width:33px;height:33px;border-radius:10px;background:#f0f3ed;display:grid;place-items:center;flex:none}
+.choice[aria-pressed=true] .letter{color:white;background:var(--pine)}
+.choice.yes{background:#edf7e9;border-color:#92b994;color:#1d5d39}.yes .letter{background:#d1ecc8}
+.choice.no{color:var(--red);background:#fff0ea;border-color:#d89783}.no .letter{background:#f6d7ca}
+.solution{padding:20px;margin-top:20px;background:#edf4e7;border-radius:14px;overflow-wrap:anywhere}
+.solution.incorrect{background:#fff0e5}.solution.incorrect h3{color:var(--red)}
+.solution h3{margin-bottom:8px}.solution p{white-space:pre-wrap}.solution .small{margin-top:9px;color:#4c6456;font-size:14px}
+.steps{padding-left:20px;margin-top:12px;font-variant-numeric:tabular-nums}
+.numbers{margin:15px 0;display:flex;flex-wrap:wrap;gap:7px}
+.square{min-width:32px;padding-inline:6px;height:32px;background:var(--soft);border-radius:9px;display:grid;place-items:center;font-size:13px}
+.square.correct{background:#d7efcc;color:#215d38}.square.wrong{background:#ffe4d8;color:#94351f}.square.demo{background:#dfddf5;color:#514777}
+.square.current{box-shadow:0 0 0 2px var(--pine)}
+.review-list{display:grid;gap:14px}.review-row p{margin-top:10px}.review-row h2{font-size:18px}
+.review-row .answer{color:var(--pine);font-weight:600}.wrong-copy{color:#974024}
+.review-row summary{cursor:pointer;color:var(--pine);font-weight:600;margin-top:13px;font-size:14px}
+.review-row .between{align-items:flex-start}
+dialog{border:0;padding:0;width:min(540px,calc(100% - 28px));border-radius:22px;box-shadow:0 30px 120px #0c302b3d;background:white;color:inherit;max-height:min(88dvh,930px)}
+dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
+.dialog-head{padding:21px 24px 17px;border-bottom:1px solid var(--line);position:sticky;top:0;background:white;z-index:2}
+#dialogBody{padding:21px 24px 26px}#dialogBody h3{margin:18px 0 6px}#dialogBody h3:first-child{margin-top:0}
+#dialogBody p{line-height:1.7;overflow-wrap:anywhere}#dialogBody .small{font-size:14px}
+.field{display:grid;gap:8px;margin-top:16px}.field input,.field textarea{width:100%;resize:vertical}
+.field:first-child{margin-top:0}
+.drop-block{width:100%;border:1px dashed #8aa794;border-radius:13px;padding:20px;background:#f4f8ef;color:var(--pine);font-weight:600;margin:15px 0 0}
+.drop-block .ico{margin-right:9px}.drop-block:hover{background:#e9f4df}
+.grab .player{outline:4px solid #60ae61;outline-offset:5px}
+#toast{position:fixed;z-index:12;color:#fff;background:#173b33;box-shadow:var(--shadow);max-width:min(480px,calc(100% - 32px));left:50%;bottom:24px;transform:translateX(-50%);padding:13px 20px;border-radius:13px;overflow-wrap:anywhere}
+@media(min-width:1400px){main{padding-top:46px}}
+@media(max-width:1090px){
+ .frame{width:calc(100% - 66px)}.learn-grid,.work-grid{grid-template-columns:minmax(0,1fr) 312px;gap:18px}
+ .panel{padding:19px}.queue{padding-bottom:13px}.playline{gap:7px}.header-inner nav{gap:18px}
+ .poster p{font-size:14px}.player-caption h2{font-size:20px}
+ .stage{aspect-ratio:1.8}.bank-row{gap:12px;flex-wrap:wrap}.bank-open{min-width:min(260px,100%)}
+}
+@media(max-width:850px){
+ .frame{width:calc(100% - 46px)}.header-inner{gap:12px;height:66px}.header-inner nav{gap:15px}.brand{font-size:21px}.brand svg{width:33px}
+ .learn-grid,.work-grid{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr;align-items:start;gap:14px}
+ .stage{aspect-ratio:1.94}.poster p{font-size:clamp(14px,2.35cqw,17px)}
+ main{padding-top:26px}.page-heading{margin-bottom:18px}.player-caption{padding-top:15px}
+ .nav-item{gap:6px}.counter{font-size:10px}.foot{margin-top:15px}
+}
+@media(max-width:660px){
+ :root{font-size:14px}.frame{width:calc(100% - 32px)}.header-inner{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding-top:10px;height:auto}
+ .header-inner nav{grid-row:2;grid-column:1/-1;justify-content:space-between;gap:12px}
+ .nav-item{height:46px;padding:0 3px;font-size:14px}.nav-item .ico{height:17px;width:17px}
+ .brand{font-size:22px}.brand svg{width:34px}.brand .ico{display:none}
+ main{padding-top:23px}.side{grid-template-columns:1fr}.button,.button.compact{padding:9px 12px;min-height:38px;font-size:14px;gap:6px}
+ .header-inner .button{border-color:transparent;padding:6px 0 6px 7px}
+ .muted{margin-top:3px;font-size:13px}.page-heading{gap:12px}
+ .stage{aspect-ratio:1.57}.poster{padding:6%}.poster h2{font-size:6.45cqw}.poster p{font-size:clamp(12px,3cqw,14px);max-width:100%;margin-top:3cqw;line-height:1.56;min-height:4.68em}
+ .poster-copy{width:59%}.poster>svg{width:43%;right:1.6%}.poster-meta{font-size:11px}
+ .transport{padding:8px 14px 13px}.playline{gap:5px;margin-top:3px}.time{font-size:12px}.play{width:38px;height:38px}
+ .playline .icon-btn{width:29px}.rate-wrap select{font-size:13px;padding:6px 7px}
+ .player,.panel{border-radius:16px}.player-caption h2{font-size:18px}
+ .big-card h2{font-size:22px}.panel{padding:17px}.queue{padding-bottom:12px}
+ .lesson-rows{max-height:320px}.solution{padding:16px}.review-row .between{flex-direction:column}
+ .dialog-head{padding:16px 19px 12px}#dialogBody{padding:17px 19px 21px}
+ .choice{padding:11px 12px;gap:11px}input,textarea{font-size:16px}
+ .bank-row{padding:16px}.bank-actions{width:100%}.bank-actions .button{flex:1}
+ .small{font-size:13px}.no-file{padding:13px;gap:8px}.no-file>.ico{width:30px;height:30px}
+ .no-file h2{font-size:18px}.no-file p{font-size:13px}.foot{font-size:12px}
+}
+@media(max-width:380px){
+ .poster h2{font-size:6.6cqw}.poster-copy{width:63%}.poster>svg{width:39%}.stage{aspect-ratio:1.43}
+ .frame{width:calc(100% - 24px)}.nav-item{font-size:13px}.nav-item .ico{display:none}
+ .page-heading h1{font-size:24px}.page-heading .muted{font-size:12px}
+ .button,.button.compact{font-size:13px}.player-caption{gap:7px}
+ .playline{gap:3px}.no-file{padding:10px 12px}
+}
+.audio-plate{position:absolute;inset:0 0 54px;display:grid;align-content:center;justify-items:center;padding:8%;gap:14px;color:#fff;background:radial-gradient(ellipse at 70% 8%,#346757,#102d28 78%)}
+.audio-plate .ico{height:clamp(32px,10cqw,72px);width:clamp(32px,10cqw,72px);color:var(--accent)}
+.audio-plate p{line-height:1.55;max-height:3.1em;overflow:hidden;overflow-wrap:anywhere;text-align:center}
+.stage>video.sound{height:55px;position:absolute;bottom:0}
+.page-heading>div:first-child,.bank-grid,.bank-open,.answers,.badge-row,.review-row,.practice-card{min-width:0;overflow-wrap:anywhere}
+.bank-label:first-child{margin-top:0}
+.review-actions{margin-bottom:16px;flex-wrap:wrap}
+.segment.filter{width:min(100%,300px);margin:0}
+.review-row .badge-row{margin-bottom:8px}
+.choice[aria-pressed=true].yes .letter{color:#fff;background:#245b3d}
+.choice[aria-pressed=true].no .letter{color:#fff;background:#993722}
+.batch-results{margin-top:20px;overflow-wrap:anywhere}
+.batch-results details{border-top:1px solid var(--line);padding:13px 0}
+.batch-results summary{display:flex;align-items:center;gap:10px;cursor:pointer}
+.batch-results summary .chip{flex:none}
+.batch-results p{margin-top:8px}
+.batch-results summary:after{content:"+";margin-left:auto;font-weight:bold;color:var(--pine)}
+.batch-results details[open] summary:after{content:"−"}
+.bank-row{flex-wrap:wrap}
+.bank-open{min-width:min(190px,100%)}
+.bank-actions{max-width:100%}
+.bank-row .bank-open .number{flex:0 0 46px}
+.demonstrating{padding:clamp(16px,2vw,24px)}
+.demonstrating .badge-row{margin-bottom:10px}
+.demonstrating .answers{gap:8px;margin-top:14px}
+.demonstrating .answers.short-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.demonstrating .choice{padding:8px 10px;gap:10px}
+.demonstrating .letter{width:28px;height:28px;font-size:14px}
+.demonstrating .solution{padding:14px 16px;margin-top:14px}
+.demonstrating .solution h3{margin-bottom:4px}
+.demonstrating .steps,.demonstrating .action-row{margin-top:12px}
+@media(max-width:480px){.demonstrating .choice{font-size:14px;padding:7px 8px;gap:8px}.demonstrating .action-row{gap:8px}.demonstrating .choice .ico{width:14px}.demonstrating .letter{width:24px;height:26px}.demonstrating .answers.short-options{gap:6px}}
+.bank-actions .button{white-space:nowrap}
+@media(max-width:440px){.bank-actions .button{min-width:78px}.bank-actions{gap:5px}.bank-actions .ico{display:none}.bank-actions .icon-btn .ico{display:inline-block}}
+.counter{text-align:center;padding-inline:5px}
+.answers input{width:100%}
+.answers .choice .ico{margin:0}
+.answers .choice[aria-pressed=true] .letter{outline:2px solid currentColor;outline-offset:2px}
+.practice-card #prompt{outline:none}
+#page-practice,#page-review{min-width:0}
+.action-row .button{white-space:normal;max-width:100%}
+@media(max-width:480px){.bank-actions .button{padding:9px 5px}.bank-row .icon-btn{width:30px}.practice-card .badge-row{margin-bottom:13px}.metric{padding:12px}.metric strong{font-size:25px}.playline .time{letter-spacing:0}.bank-open h2{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.9c0-1.6 1.4-2.2 2.6-1.5l12 7.1q1.9 1.5 0 3l-12 7.1C7.4 21.3 6 20.7 6 19.1Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7.5 5v14m9-14v14"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="m5 5 10 7-10 7z"/><path stroke-width="2.5" d="M19 5v14"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="m19 5-10 7 10 7z"/><path stroke-width="2.5" d="M5 5v14"/></symbol>
+<symbol id="i-learn" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="m10 8 5 3-5 3zM8 21h8"/></symbol>
+<symbol id="i-test" viewBox="0 0 24 24"><path d="M7 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M8 16l1-4L19 2l3 3-10 10zM17 4l3 3"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a3 3 0 0 1 3-3h12v16H7a2 2 0 0 0 0 4h13M9 7h6M9 11h3"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-forward" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0-1.8 7M20 4v6h-6"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="m10 4 2.2 6L18 12l-5.8 2L10 20l-2.2-6L2 12l5.8-2zM19 2v6m-3-3h6M19 17v5m-2.5-2.5h5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.3M3 12h.3M3 18h.3"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
+</defs></svg>
+<header class="topbar"><div class="frame header-inner">
+  <a href="#learn" id="brand" class="brand" aria-label="StudyLoop 课程">
+    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#133d34"/><path d="M11 23c-2-5 1-11 6-12 7-1 9 8 3 10s-6 10 2 9c5 0 9-6 7-12" fill="none" stroke="#e3f991" stroke-width="4.2" stroke-linecap="round"/><circle cx="28" cy="10" r="3.1" fill="#ffbc7c"/></svg>
+    StudyLoop
+  </a>
+  <nav id="nav" aria-label="学习区"></nav>
+  <button class="button outline compact" id="dataBtn"><i data-icon="stack"></i>学习数据</button>
+</div></header>
+<div class="frame"><p id="storageWarning" class="warning" role="status" hidden></p></div>
+<main class="frame">
+<section id="page-learn" aria-labelledby="learnTitle">
+  <div class="page-heading">
+    <div><h1 id="learnTitle">我的课程</h1><div class="muted" id="learnSub"></div></div>
+    <button class="button primary" id="addMedia"><i data-icon="plus"></i>导入音视频</button>
+  </div>
+  <div class="learn-grid">
+    <div>
+      <div class="player" id="player">
+        <div id="stage" class="stage"></div>
+        <div id="transport" class="transport">
+          <input id="timeline" type="range" min="0" max="100" value="0" step=".1" aria-label="播放进度">
+          <div class="playline">
+            <button class="icon-btn" id="prevLesson" aria-label="上一讲" title="上一讲"><i data-icon="prev"></i></button>
+            <button class="play" id="goPlay" aria-label="播放" title="播放"></button>
+            <button class="icon-btn" id="nextLesson" aria-label="下一讲" title="下一讲"><i data-icon="next"></i></button>
+            <span class="time" id="timecode"></span>
+            <label class="rate-wrap" title="播放速度"><select id="rate" aria-label="播放速度"></select></label>
+          </div>
+        </div>
+      </div>
+      <div class="player-caption">
+        <div><div class="kicker" id="trackLabel"></div><h2 id="currentTitle"></h2></div>
+        <button id="lessonQuiz" class="button outline compact"><i data-icon="test"></i>随堂练习</button>
+      </div>
+      <p id="playNotice" class="warning" role="status" hidden></p>
+    </div>
+    <aside class="side">
+      <section class="panel queue">
+        <div class="between"><h2>播放队列</h2><span class="small" id="queueCount"></span></div>
+        <div class="segment" id="shelves"><button data-shelf="intro">示例课程</button><button data-shelf="local">本地课程</button></div>
+        <div id="lessonRows" class="lesson-rows"></div>
+      </section>
+      <section class="panel rules">
+        <h2><i data-icon="auto"></i>自动接续</h2>
+        <div class="control"><label for="follow">每讲结束后</label><select id="follow">
+          <option value="queue">连播下一讲</option><option value="practice">先做随堂题</option>
+          <option value="demo">自动讲解答案</option><option value="stop">播放完暂停</option>
+        </select></div>
+        <div class="control" id="linkedBankRow" hidden><label for="linkedBank">关联题库</label><select id="linkedBank"></select></div>
+        <p class="small" id="followHint"></p>
+      </section>
+    </aside>
+  </div>
+</section>
+<section id="page-practice" hidden aria-label="练习"></section>
+<section id="page-review" hidden aria-label="错题本"></section>
+</main>
+<footer class="frame foot"><span id="saveBadge"><i data-icon="lock"></i>仅保存在本机</span><div>
+  <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.1.0</span>
+</div></footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="popup" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon-btn" id="dismiss" aria-label="关闭"><i data-icon="close"></i></button></div><div id="dialogBody"></div></dialog>
+<input hidden id="mediaPicker" type="file" accept="audio/*,video/*,.mp4,.m4a,.webm,.mov,.mp3,.wav,.ogg,.opus,.flac" multiple>
+<noscript>请启用 JavaScript。StudyLoop 完全在本地运行。</noscript>
+<script type="module">// lib/arithmetic
+// Exact, bounded, four-operation arithmetic. No evaluation of user code.
+function fraction(top, bottom = 1n) {
+  if (bottom === 0n) throw new Error('除数不能是 0');
+  if (bottom < 0n) return fraction(-top, -bottom);
+  let a = top < 0n ? -top : top, b = bottom;
+  while (b) [a, b] = [b, a % b];
+  return [top / a, bottom / a];
+}
+
+function displayNumber([top, bottom]) {
+  if (bottom === 1n) return String(top);
+  // A long or recurring decimal is clearer in reduced fraction form.
+  const sign = top < 0n ? '-' : '';
+  const n = top < 0n ? -top : top;
+  let tail = n % bottom, after = '';
+  while (tail && after.length < 12) {
+    tail *= 10n;
+    after += String(tail / bottom);
+    tail %= bottom;
+  }
+  return tail ? top + '/' + bottom : sign + n / bottom + '.' + after;
+}
+
+function calculate(input) {
+  if (typeof input !== 'string' || input.length > 256) throw new Error('算式最多 256 个字符');
+  const s = input.normalize('NFKC').trim()
+    .replace(/^计算[：:]?\s*/u, '').replace(/\s*(?:[=]\s*)?[?]?\s*$/u, '')
+    .replace(/[−–]/gu, '-').replace(/×/gu, '*').replace(/÷/gu, '/');
+  if (!s.length || /[^0-9+\-*/().%\s]/u.test(s)) throw new Error('请用数字、四则运算、括号或百分号');
+  const parts = s.match(/\d+(?:\.\d+)?|\.\d+|[^\s]/gu) || [];
+  if (parts.length > 96) throw new Error('算式太长，请分段计算');
+  const steps = [];
+  let i = 0;
+  function atom() {
+    const token = parts[i++];
+    let out;
+    if (token === '+' || token === '-') {
+      const [n, d] = atom();
+      return [token === '-' ? -n : n, d];
+    }
+    if (token === '(') {
+      out = expr(0);
+      if (parts[i++] !== ')') throw new Error('括号不匹配');
+    } else {
+      if (!token || !/^(?:\d+\.)?\d+$|^\.\d+$/u.test(token)) throw new Error('缺少有效数字');
+      const [whole, dec = ''] = token.split('.');
+      if (whole.length + dec.length > 25) throw new Error('单个数字最多 25 位');
+      out = fraction(BigInt(whole + dec), 10n ** BigInt(dec.length));
+    }
+    if (parts[i] === '%') {
+      i++;
+      const next = fraction(out[0], out[1] * 100n);
+      steps.push(displayNumber(out) + '% = ' + displayNumber(next));
+      out = next;
+    }
+    return out;
+  }
+  function expr(priority) {
+    let left = atom();
+    while (i < parts.length) {
+      const op = parts[i];
+      const strength = op === '+' || op === '-' ? 1 : op === '*' || op === '/' ? 2 : 0;
+      if (strength <= priority) break;
+      i++;
+      const right = expr(strength);
+      const [a, b] = left, [c, d] = right;
+      const value = op === '+' ? fraction(a*d + b*c, b*d)
+        : op === '-' ? fraction(a*d - b*c, b*d)
+        : op === '*' ? fraction(a*c, b*d) : fraction(a*d, b*c);
+      const operand = f => {
+        const v = displayNumber(f);
+        return v.startsWith('-') || v.includes('/') ? '(' + v + ')' : v;
+      };
+      const mark = op === '*' ? '×' : op === '/' ? '÷' : op;
+      steps.push(operand(left) + ' ' + mark + ' ' + operand(right) + ' = ' + displayNumber(value));
+      left = value;
+    }
+    return left;
+  }
+  const value = expr(0);
+  if (i !== parts.length) throw new Error('运算符或小数点位置有误');
+  return { value: displayNumber(value), steps };
+}
+
+function numericAnswerMatches(expected, input) {
+  // For a manual answer accept a number, a fraction or a percentage, not
+  // a copy of the original expression.
+  const normalized = String(input).normalize('NFKC').trim().replace(/−/gu, '-');
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%|\s*\/\s*[+-]?\d+)?$/u.test(normalized)) return false;
+  if (normalized === expected) return true;
+  try { return calculate(normalized).value === expected; } catch { return false; }
+}
+
+// lib/questions
+const MAX_QUESTIONS = 600;
+const BANK_LIMIT = 1024 * 1024;
+const LETTERS = 'ABCDEFGH';
+
+function readRows(source, separator = ',') {
+  const rows = [];
+  let row = [], value = '', quoted = false, closed = false;
+  function field() {
+    row.push(value.trim());
+    if (row.length > 32) throw new Error('每行最多 32 列');
+    value = '';
+    closed = false;
+  }
+  function finish() {
+    field();
+    if (row.some(Boolean)) rows.push(row);
+    if (rows.length > MAX_QUESTIONS + 1) throw new Error('每组最多 600 题');
+    row = [];
+  }
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (source[i+1] === '"') { value += '"'; i++; }
+        else { quoted = false; closed = true; }
+      } else value += ch;
+    } else if (ch === separator) field();
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && source[i+1] === '\n') i++;
+      finish();
+    } else if (closed && !/\s/u.test(ch)) throw new Error('引号结束后需要换行或分隔符');
+    else if (ch === '"' && !value && !closed) quoted = true;
+    else if (ch === '"') throw new Error('引号位置有误，字段内部的引号请写成两个');
+    else if (!closed) value += ch;
+  }
+  if (quoted) throw new Error('题库有未配对的双引号');
+  if (value || row.length || closed) finish();
+  return rows;
+}
+
+const foldText = text => text.normalize('NFC').trim();
+const punctuation = /[\s,，、;；|]+/gu;
+function fieldText(value, name, limit, required = true) {
+  if (value == null) value = '';
+  if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+    throw new Error(name + '需要填文字或数字');
+  }
+  const text = foldText(String(value));
+  if (!text && required) throw new Error('缺少' + name);
+  if (text.length > limit) throw new Error(name + '超过 ' + limit + ' 个字符');
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text) || !text.isWellFormed()) throw new Error(name + '含无效字符');
+  return text;
+}
+
+function parseItem(item) {
+  if (typeof item === 'string') item = { question: item };
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('需要题目对象');
+  const question = fieldText(item.question ?? item.题目, '题目', 600);
+  const explanation = fieldText(item.explanation ?? item.解析, '解析', 1500, false);
+  const lesson = fieldText(item.lesson ?? item.课程, '课程', 255, false);
+  const sourceOptions = item.options ?? item.选项 ?? [];
+  if (!Array.isArray(sourceOptions) || sourceOptions.length > LETTERS.length) throw new Error('选项应为 2 至 8 项的数组');
+  let options = sourceOptions.map(v => fieldText(v, '选项', 220));
+  if (options.length === 1 || new Set(options).size !== options.length) throw new Error('选项数量不足或内容重复');
+  let input = item.answer ?? item.答案;
+  if (Array.isArray(input)) input = input.map(a => fieldText(a, '选项字母', 2)).join('');
+  let answer = fieldText(input, '答案', 260, false);
+  let kind, solved = false, steps = [];
+  const recognize = answer.normalize('NFKC').toUpperCase();
+  if (!options.length && /^(?:正确|错误|对|错|TRUE|FALSE|√|×)$/u.test(recognize)) {
+    options = ['正确', '错误'];
+    answer = /^(?:正确|对|TRUE|√)$/u.test(recognize) ? 'A' : 'B';
+  }
+  if (!answer) {
+    if (!/[\d]/u.test(question.normalize('NFKC'))) throw new Error('需要参考答案，只有算术题可自动求解');
+    let calculation;
+    try { calculation = calculate(question); }
+    catch (error) { throw new Error('未提供答案，且算式无法识别。' + error.message); }
+    solved = true;
+    steps = calculation.steps;
+    if (options.length) {
+      const matches = options.flatMap((o, i) => numericAnswerMatches(calculation.value, o) ? [LETTERS[i]] : []);
+      if (matches.length !== 1) throw new Error('计算结果没有唯一对应的选项');
+      answer = matches[0];
+    } else answer = calculation.value;
+  }
+  if (options.length) {
+    const keys = answer.normalize('NFKC').toUpperCase().replace(punctuation, '').split('');
+    if (!keys.length || keys.some(x => !LETTERS.slice(0, options.length).includes(x))) {
+      throw new Error('选择题答案应为有效的选项字母');
+    }
+    if (new Set(keys).size !== keys.length) throw new Error('答案里有重复选项');
+    answer = keys.sort().join('');
+    kind = keys.length > 1 ? 'multiple' : 'single';
+  } else kind = solved ? 'math' : 'text';
+  return { question, options, answer, kind, solved, explanation, steps, lesson };
+}
+
+function identity(q) {
+  const normalized = q.options.length ? q.answer.split('').map(k => q.options[LETTERS.indexOf(k)]).sort() : q.answer;
+  return JSON.stringify([q.lesson, q.question, [...q.options].sort(), normalized]);
+}
+
+function validateBank(items) {
+  if (!Array.isArray(items) || !items.length) throw new Error('题库为空');
+  if (items.length > MAX_QUESTIONS) throw new Error('每组最多 600 题');
+  const seen = new Map();
+  return items.map((item, index) => {
+    try {
+      const q = parseItem(item);
+      const key = JSON.stringify([q.lesson, q.question, [...q.options].sort()]);
+      if (seen.has(key)) throw new Error('和第 ' + seen.get(key) + ' 题重复，请保留一份');
+      seen.set(key, index + 1);
+      return q;
+    } catch (error) { throw new Error('第 ' + (index + 1) + ' 题：' + error.message); }
+  });
+}
+
+function sourceQuestion(q) {
+  const raw = { question: q.question };
+  if (q.options.length) raw.options = q.options.slice();
+  if (!q.solved) raw.answer = q.answer;
+  if (q.explanation) raw.explanation = q.explanation;
+  if (q.lesson) raw.lesson = q.lesson;
+  return raw;
+}
+
+function tabular(data, separator) {
+  const rows = readRows(data, separator);
+  const header = rows.shift()?.map(n => n.normalize('NFKC').toLowerCase()) ?? [];
+  if (header.some(n => !n) || new Set(header).size !== header.length) throw new Error('表头为空或有重复列');
+  const fields = [['题目','question'], ['答案','answer'], ['解析','explanation'], ['课程','lesson']];
+  const cols = fields.map(keys => {
+    const hits = keys.map(k => header.indexOf(k)).filter(n => n >= 0);
+    if (hits.length > 1) throw new Error('重复的字段：' + keys[0]);
+    return hits[0] ?? -1;
+  });
+  if (cols[0] < 0) throw new Error('表格需要「题目」列');
+  const recognized = new Set([...fields.flat(), ...LETTERS.toLowerCase()]);
+  for (const key of header) if (!recognized.has(key)) throw new Error('不支持表头「' + key.slice(0, 24) + '」，可先下载模板');
+  return rows.map((row, index) => {
+    if (row.length > header.length) throw new Error('第 ' + (index + 1) + ' 题比表头多列，带逗号的内容请加双引号');
+    const [question, answer, explanation, lesson] = cols.map(n => row[n] ?? '');
+    const options = [...LETTERS.toLowerCase()].map(name => row[header.indexOf(name)] ?? '');
+    while (options.length && !options.at(-1)) options.pop();
+    return {question, answer, explanation, lesson, options};
+  });
+}
+
+function parseBank(source) {
+  if (typeof source !== 'string' || !source.trim()) throw new Error('请粘贴题目或选择题库文件');
+  if (source.length > BANK_LIMIT || new TextEncoder().encode(source).length > BANK_LIMIT) throw new Error('题库文件最多 1 MiB');
+  const text = source.replace(/^\ufeff/u, '').trim();
+  let raw;
+  if (text.startsWith('[') || text.startsWith('{')) {
+    try { raw = JSON.parse(text); } catch { throw new Error('JSON 无法读取，请检查引号和逗号'); }
+    if (!Array.isArray(raw)) raw = raw.questions;
+  } else {
+    const line = text.split(/\r?\n/u, 1)[0];
+    if (line.includes('\t') || line.includes(',')) raw = tabular(text, line.includes('\t') ? '\t' : ',');
+    else raw = text.split(/\r?\n/u).map(t => t.trim()).filter(Boolean);
+  }
+  return validateBank(raw);
+}
+
+function isRight(q, input) {
+  if (q.kind === 'math') return numericAnswerMatches(q.answer, input);
+  if (q.options.length) {
+    const raw = Array.isArray(input) ? input.join('') : String(input);
+    return raw.toUpperCase().replace(punctuation, '').split('').sort().join('') === q.answer;
+  }
+  return foldText(String(input)) === q.answer;
+}
+
+function answerText(q) {
+  return q.options.length ? [...q.answer].map(c => c + '. ' + q.options[LETTERS.indexOf(c)]).join('、') : q.answer;
+}
+
+// lib/session
+function isPending(record) {
+  return record.tries > record.hits && record.streak < 2;
+}
+
+function stats(records) {
+  return records.reduce((sum, rec) => {
+    sum.distinct++;
+    sum.firstHits += Number(rec.firstHit);
+    sum.answers += rec.tries;
+    sum.correct += rec.hits;
+    sum.pending += Number(isPending(rec));
+    return sum;
+  }, { distinct: 0, firstHits: 0, answers: 0, correct: 0, pending: 0 });
+}
+
+function newPractice(items, token) {
+  if (!Array.isArray(items) || !items.length) throw new Error('请选择有题目的题库');
+  return { items, index: 0, token, responses: [] };
+}
+
+function currentQuestion(session) {
+  return session?.items[session.index];
+}
+
+// Each step has a single terminal state. Reading an answer is not a scored attempt.
+function respond(session, value, mode = 'manual') {
+  if (!['manual', 'demo', 'skip'].includes(mode)) throw new Error('未知的做题方式');
+  const q = currentQuestion(session);
+  if (!q || session.responses[session.index]) return null;
+  let pick = '';
+  if (mode === 'manual') {
+    pick = Array.isArray(value) ? value.slice().sort().join('') : String(value ?? '').trim();
+    if (!pick) throw new Error(q.options.length ? '请先选择答案' : '请先写下答案');
+    if (pick.length > 260) throw new Error('答案太长，请缩短到 260 个字符以内');
+    if (q.options.length && ([...pick].some(k => !LETTERS.slice(0, q.options.length).includes(k)) ||
+        (q.kind === 'single' && pick.length !== 1) || new Set(pick).size !== pick.length)) {
+      throw new Error('请重新选择有效选项');
+    }
+  }
+  const reply = {
+    token: session.token + '.' + session.index, mode, pick,
+    correct: mode === 'manual' ? isRight(q, pick) : null,
+    answer: answerText(q), q
+  };
+  session.responses.push(reply);
+  return reply;
+}
+
+function advance(session) {
+  if (session.responses[session.index]) session.index++;
+  return currentQuestion(session);
+}
+
+function practiceSummary(session) {
+  const list = session.responses;
+  return { attempted: list.filter(r => r.mode === 'manual').length,
+    correct: list.filter(r => r.correct === true).length,
+    shown: list.filter(r => r.mode === 'demo').length,
+    skipped: list.filter(r => r.mode === 'skip').length };
+}
+
+function saveResponse(records, response, now = Date.now(), lookup = null) {
+  if (!response || response.mode !== 'manual') return false;
+  const { q, correct, token, pick } = response;
+  const key = identity(q);
+  let rec = lookup ? lookup.get(key) : records.find(row => identity(row.q) === key);
+  if (rec?.token === token) return false;
+  if (!rec) {
+    if (records.length >= 3000) throw new Error('记录已达 3000 题，请先备份并整理历史');
+    rec = { q, firstHit: correct, hits: 0, tries: 0, streak: 0, lastWrong: '' };
+    records.push(rec);
+    lookup?.set(key, rec);
+  }
+  rec.q = q;
+  rec.token = token;
+  rec.lastAt = now;
+  rec.tries++;
+  if (correct) { rec.hits++; rec.streak++; }
+  else {
+    rec.streak = 0;
+    rec.lastWrong = q.options.length ? [...pick].map(c => q.options[LETTERS.indexOf(c)]).join('、') : pick;
+  }
+  return true;
+}
+
+// Mutate a single storage draft. Skipped rows and replays of the same batch
+// must have no effect on the learner's history.
+function recordBatch(records, questions, responses, batchId, now=Date.now()) {
+  if (questions.length!==responses.length) throw new Error('作答数量与题目不符');
+  const index = new Map(records.map(row=>[identity(row.q),row]));
+  const group = newPractice(questions,batchId);
+  let changed = false;
+  for (const value of responses) {
+    const reply = respond(group,value,value?'manual':'skip');
+    if (saveResponse(records,reply,now,index)) changed = true;
+    advance(group);
+  }
+  return changed;
+}
+
+// A lesson tag can be the file name or the name before the last extension.
+// Untagged exercises are reserved for the end of a playlist.
+function linkedQuestions(items, lesson, final) {
+  const key = s => s.normalize('NFC').trim().toLowerCase();
+  const aliases = [key(lesson), key(lesson.replace(/\.[^./]+$/u, ''))];
+  return items.filter(q => q.lesson ? aliases.includes(key(q.lesson)) : final);
+}
+
+// lib/report
+function parseResponses(source, questions) {
+  if (typeof source!=='string' || new TextEncoder().encode(source).length > BANK_LIMIT) throw new Error('作答文件最大 1 MiB');
+  const raw = source.replace(/^\ufeff/u,'');
+  let entries;
+  if (raw.trimStart().startsWith('[')) {
+    try { entries = JSON.parse(raw); } catch { throw new Error('请提供有效的 JSON 作答数组'); }
+  } else entries = raw.replace(/\r\n?/gu,'\n').replace(/\n$/u,'').split('\n');
+  if (!Array.isArray(entries) || entries.length !== questions.length) {
+    throw new Error('需要 '+questions.length+' 个作答位置，实际收到 '+entries.length+' 个。未作答请保留空行或填 null');
+  }
+  return entries.map((value,i)=>{
+    if (value===null) return '';
+    const error = msg=>new Error('第 '+(i+1)+' 个作答：'+msg);
+    if (!['string','number','boolean'].includes(typeof value) || typeof value==='number' && !Number.isFinite(value)) {
+      throw error('请填写文字、数字或选项字母');
+    }
+    const text = String(value).normalize('NFC').trim();
+    if (text.length>260 || !text.isWellFormed() || /[\u0000-\u001f]/u.test(text)) throw error('答案过长或含无效字符');
+    const q = questions[i];
+    if (!text || !q.options.length) return text;
+    const upper = text.normalize('NFKC').toUpperCase();
+    if (q.options.length===2 && q.options[0]==='正确' && q.options[1]==='错误') {
+      if (['对','正确','TRUE','√'].includes(upper)) return 'A';
+      if (['错','错误','FALSE','×'].includes(upper)) return 'B';
+    }
+    const keys = upper.replace(/[\s,，、;；|]+/gu,'');
+    if (!keys || (q.kind==='single' && keys.length!==1) || new Set(keys).size!==keys.length ||
+      [...keys].some(k=>!LETTERS.slice(0,q.options.length).includes(k))) throw error('请填写有效选项字母');
+    return keys.split('').sort().join('');
+  });
+}
+
+function evaluateBank(questions, responses=null) {
+  if (responses && responses.length!==questions.length) throw new Error('作答数量与题目不符');
+  const summary = {total:questions.length, calculated:0, attempted:0, correct:0, wrong:0, skipped:0};
+  const rows = questions.map((q,i)=>{
+    const input = responses ? responses[i] : null;
+    const correct = input ? isRight(q,input) : null;
+    const status = responses===null ? 'demo' : !input ? 'skip' : correct?'correct':'wrong';
+    if (q.solved) summary.calculated++;
+    if (correct!==null) { summary.attempted++; summary[status]++; }
+    else if (status==='skip') summary.skipped++;
+    return {number:i+1,question:q.question, options:q.options,lesson:q.lesson,answer:q.answer,
+      result:answerText(q),source:q.solved?'calculator':'key',input,status,correct,
+      steps:q.steps,explanation:q.explanation};
+  });
+  return {mode:responses?'grade':'demo',summary,rows};
+}
+
+function reviewBank(questions, report) {
+  if (report.mode!=='grade') throw new Error('整理错题需要提供作答文件');
+  const items = questions.filter((_,i)=>report.rows[i].status==='wrong').map(sourceQuestion);
+  return { questions:items };
+}
+
+function plain(value) {
+  // Remove terminal control codes and bidirectional display overrides from human-readable reports.
+  return String(value).replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,' ');
+}
+
+function renderReport(report,format='text') {
+  if (format==='json') return JSON.stringify(report,null,2);
+  if (format!=='text' && format!=='md') throw new Error('输出格式应为 text、md 或 json');
+  const md = format==='md';
+  const s = report.summary;
+  const title = report.mode==='grade'?'练习批改':'答案演示';
+  const desc = report.mode==='grade'?'作答 '+s.attempted+' 题，答对 '+s.correct+' 题，答错 '+s.wrong+' 题，跳过 '+s.skipped+' 题。':
+    '自动计算 '+s.calculated+' 题，按参考答案展示 '+(s.total-s.calculated)+' 题。演示不计分。';
+  const lines = [(md?'# ':'')+title+' · '+s.total+' 题','',desc];
+  for (const item of report.rows) {
+    const mark = {wrong:'答错',correct:'答对',skip:'未作答',demo:item.source==='calculator'?'自动计算':'参考答案'}[item.status];
+    lines.push('',(md?'## ':'')+'第 '+item.number+' 题 · '+mark,'');
+    // Indented Markdown code blocks keep imported links and HTML inert.
+    const body = [item.question];
+    if (item.lesson) body.push('课程  '+item.lesson);
+    for (let i=0;i<item.options.length;i++) body.push(LETTERS[i]+'. '+item.options[i]);
+    if (item.input) body.push('作答  '+item.input);
+    body.push('答案  '+item.result);
+    body.push(...item.steps);
+    if (item.explanation) body.push('解析  '+item.explanation);
+    for (const line of plain(body.join('\n')).split('\n')) lines.push((md?'    ':'')+line);
+  }
+  return lines.join('\n');
+}
+
+// lib/queue
+const FILE_TYPES = /\.(?:mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|m4v|webm|mov|ogv)$/iu;
+const MAX_MEDIA = 200;
+const PLAY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const FOLLOW_MODES = ['queue', 'practice', 'demo', 'stop'];
+
+function orderMedia(files) {
+  const compare = new Intl.Collator('zh-Hans', { numeric: true, sensitivity: 'base' });
+  return [...files].sort((a,b) => compare.compare(a.name, b.name));
+}
+
+async function mediaEntry(file) {
+  if (!file || !FILE_TYPES.test(file.name) || !file.size || file.name.length > 512) {
+    throw new Error('无法识别媒体文件：' + (file?.name ?? '未知'));
+  }
+  if (!globalThis.crypto?.subtle) throw new Error('请在新版浏览器里打开离线版，或使用 HTTPS / localhost');
+  // A bounded fingerprint for reconnecting files without persisting any media.
+  const text = JSON.stringify([file.name, file.size, file.lastModified]);
+  const width = 32768;
+  const samples = file.size <= width * 3 ? [file] :
+    [0, Math.floor((file.size - width) / 2), file.size - width].map(at => file.slice(at, at + width));
+  const bytes = await new Blob([text, ...samples]).arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return { id: 'm-' + [...digest].map(n => n.toString(16).padStart(2,'0')).join(''),
+    name: file.name, size: file.size, modified: file.lastModified };
+}
+
+function mergeMedia(existing, additions) {
+  const result = new Map(existing.map(i => [i.id, i]));
+  for (const entry of additions) result.set(entry.id, entry);
+  if (result.size > MAX_MEDIA) throw new Error('单个队列最多 200 个文件，请先移除不需要的项目');
+  return [...result.values()];
+}
+
+function recordPosition(state, id, position, duration, ended = false) {
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return false;
+  if (!/^s[1-3]$/u.test(id) && !state.media.some(e => e.id === id)) return false;
+  const bounded = Math.max(0, Math.min(position, duration));
+  const old = state.marks[id];
+  const complete = Boolean(old?.complete || (ended && bounded >= duration - 0.1));
+  state.marks[id] = { position: bounded, duration, complete };
+  return true;
+}
+
+function resumeAt(mark, duration) {
+  if (!mark || !Number.isFinite(duration) || duration <= 0 || Math.abs(duration - mark.duration) > 1) return 0;
+  if (mark.position >= duration - 0.1) return 0;
+  return Math.max(0, Math.min(mark.position, duration));
+}
+
+function afterLesson(mode, hasQuestions, next) {
+  if (mode === 'stop') return 'stop';
+  if (hasQuestions && (mode === 'practice' || mode === 'demo')) return mode;
+  return next ? 'next' : 'finish';
+}
+
+function gate() {
+  let epoch = 0;
+  return { revoke: () => { epoch++; }, issue: () => {
+    const mine = ++epoch;
+    return () => epoch === mine;
+  } };
+}
+
+// lib/store
+const STORAGE_KEY = 'studyloop.local.v1';
+const MAX_STATE = 4700000;
+
+function blankState() {
+  return { format: 'StudyLoop/1', rev: 0, media: [], marks: {}, records: [], banks: [],
+    current: { intro: 's1', local: '', shelf: 'intro', bank: 'intro' },
+    settings: { rate: 1, follow: 'queue', explain: 6 } };
+}
+
+const requireValid = flag => { if (!flag) throw new Error('备份内容不完整或版本不匹配'); };
+const finite = value => Number.isFinite(value) && value >= 0;
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const string = (value,max) => typeof value === 'string' && value.length <= max && value.isWellFormed();
+const items = (input,max) => { requireValid(Array.isArray(input) && input.length <= max); return input; };
+const validateItem = q => validateBank([q?.solved === true ? sourceQuestion(q) : q])[0];
+
+function readState(raw) {
+  if (typeof raw !== 'string' || raw.length > MAX_STATE) throw new Error('备份过大，请使用本应用导出的 JSON 文件');
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error('备份不是有效的 JSON 文件'); }
+  requireValid(data?.format === 'StudyLoop/1' && data.current && data.settings && data.marks &&
+    !Array.isArray(data.marks) && typeof data.marks === 'object' && integer(data.rev));
+  const state = blankState();
+  state.rev = data.rev;
+  const ids = new Set(['s1','s2','s3']);
+  for (const e of items(data.media, MAX_MEDIA)) {
+    requireValid(e && string(e.id, 66) && /^m-[a-f0-9]{64}$/u.test(e.id) && !ids.has(e.id) &&
+      string(e.name,512) && FILE_TYPES.test(e.name) && integer(e.size) && e.size > 0 && Number.isSafeInteger(e.modified));
+    ids.add(e.id);
+    state.media.push({id:e.id, name:e.name, size:e.size, modified:e.modified});
+  }
+  for (const [id,mark] of Object.entries(data.marks)) {
+    requireValid(ids.has(id) && mark && finite(mark.position) && finite(mark.duration) &&
+      mark.duration > 0 && mark.position <= mark.duration && typeof mark.complete === 'boolean');
+    state.marks[id] = {position:mark.position, duration:mark.duration, complete:mark.complete};
+  }
+  const bankIds = new Set(['intro','math']);
+  for (const bank of items(data.banks,20)) {
+    requireValid(bank && string(bank.id,80) && /^b-[a-z0-9-]+$/u.test(bank.id) && !bankIds.has(bank.id) &&
+      string(bank.name,100) && bank.name.trim());
+    const questions = validateBank(items(bank.questions,600).map(q => q?.solved === true ? sourceQuestion(q) : q));
+    state.banks.push({id:bank.id, name:bank.name, questions});
+    bankIds.add(bank.id);
+  }
+  const seen = new Set();
+  for (const r of items(data.records,3000)) {
+    requireValid(r && integer(r.hits) && integer(r.tries) && r.tries > 0 && r.hits <= r.tries &&
+      typeof r.firstHit === 'boolean' && (r.firstHit ? r.hits > 0 : r.tries > r.hits) &&
+      integer(r.streak) && r.streak <= r.hits && integer(r.lastAt) && string(r.token,150) && string(r.lastWrong,2000));
+    const q = validateItem(r.q);
+    const id = identity(q);
+    requireValid(!seen.has(id));
+    seen.add(id);
+    state.records.push({q, tries:r.tries, hits:r.hits, streak:r.streak, lastAt:r.lastAt,
+      lastWrong:r.lastWrong, token:r.token, firstHit:r.firstHit});
+  }
+  const { intro, local, shelf, bank } = data.current, { rate, follow, explain } = data.settings;
+  requireValid(['s1','s2','s3'].includes(intro) && (local === '' || state.media.some(o => o.id === local))
+    && ['intro','local'].includes(shelf) && bankIds.has(bank)
+    && PLAY_RATES.includes(rate) && FOLLOW_MODES.includes(follow) && [3,6,10].includes(explain));
+  state.current = {intro,local,shelf,bank};
+  state.settings = {rate,follow,explain};
+  return state;
+}
+
+function addBank(state, bank) {
+  if (state.banks.length >= 20) throw new Error('已有 20 个题库，请先备份并移除不用的题库');
+  if (state.banks.some(row => row.name === bank.name)) throw new Error('已有同名题库，请改用其他名称');
+  state.banks.push(bank);
+  state.current.bank = bank.id;
+}
+
+// Re-read under a Web Lock before every mutation. Commit to storage before
+// replacing the in-memory snapshot, so a quota error preserves the prior data.
+function createStore(storage, lock = job => job()) {
+  let state = blankState(), raw = null;
+  function refresh() {
+    const saved = storage.getItem(STORAGE_KEY);
+    if (saved === raw) return false;
+    state = saved == null ? blankState() : readState(saved);
+    raw = saved;
+    return true;
+  }
+  refresh();
+  function change(edit) {
+    return lock(() => {
+      refresh();
+      const draft = structuredClone(state);
+      if (edit(draft) === false) return false;
+      draft.rev = state.rev + 1;
+      const next = JSON.stringify(draft);
+      if (next.length > MAX_STATE) throw new Error('本机记录已接近上限，原记录已保留。请备份后整理题库');
+      if (storage.getItem(STORAGE_KEY) !== raw) throw new Error('记录刚在其他页面更新，请重试');
+      try { storage.setItem(STORAGE_KEY, next); }
+      catch { throw new Error('本机存储空间不足或不可写，原记录已保留。请先备份'); }
+      raw = next;
+      state = draft;
+      return true;
+    });
+  }
+  return { get: () => state, refresh, change };
+}
+
+// app/lessons
+const lessons = [
+  { id:'s1', name:'大小写藏着的冲突', time:24, accent:'mint', icon:'case', frames:[
+    ['两个文件名，\n真的不同吗？', 'Guide.md 和 guide.md，只有第一个字母的大小写不同。'],
+    ['先问磁盘，\n再问眼睛。', '在不区分大小写的磁盘上，这两个名字可能指向同一个位置。'],
+    ['给它们起个\n不同的名字。', '例如用 Guide.md 和 Setup.md。文件各有用途，名字也要能区分。']
+  ]},
+  { id:'s2', name:'截图时间里的冒号', time:24, accent:'peach', icon:'time', frames:[
+    ['14:30 为什么\n存不下来？', 'Windows 文件名不能直接使用冒号。先看哪里是时间分隔符。'],
+    ['换一根短横线，\n再查一次重名。', '把「截图 14:30.png」改成「截图 14-30.png」，先确认新名字没有被占用。'],
+    ['新名字已有人用，\n就多加一个编号。', '例如用「截图 14-30-2.png」。两份文件都能留下。']
+  ]},
+  { id:'s3', name:'保留名也会撞车', time:24, accent:'lavender', icon:'device', frames:[
+    ['短短三个字母，\n也能难倒系统。', 'AUX、CON、NUL 是 Windows 中常见的设备保留名。'],
+    ['添上扩展名，\n问题还在。', 'AUX.txt 仍可能被识别成设备名。只把字母变成小写也不够。'],
+    ['加上用途，\n读起来更清楚。', '把 AUX.txt 改成 notes-aux.txt。打包前，再检查一次目标文件夹。']
+  ]}
+];
+
+const sample = [
+  {question:'把 Guide.md 和 guide.md 放进不区分大小写的目录时，可能出现什么问题？',options:['扩展名会改变','两个名字指向同一位置','文件自动合并成 PDF'],answer:'B',explanation:'只有字母大小写不同，目录可能无法分别保存这两个名字。'},
+  {question:'要把两个文件清楚地区分开，哪个改法更合适？',options:['Guide.md 和 Setup.md','Guide.md 和 GUIDE.md','Guide.md 和 guide.md'],answer:'A',explanation:'修改主要文字，在不区分大小写的磁盘上也能区分。'},
+  {question:'「截图 14:30.png」在 Windows 上需要先改哪个符号？',options:['扩展名前的点','中间的空格','时间里的冒号'],answer:'C',explanation:'时间中的冒号可以换成短横线。'},
+  {question:'如果「截图 14-30.png」已经存在，可以采取哪些做法？',options:['增加编号','补上用途说明','直接覆盖原图'],answer:'AB',explanation:'添加编号或用途能区分两张图。保留文件前要检查目标名称。'},
+  {question:'给 AUX 添加 .txt 后就一定能作为普通 Windows 文件名使用。',answer:'错误',explanation:'扩展名前的 AUX 仍可能匹配设备保留名。'},
+  {question:'以下哪些是更合适的常规笔记文件名？',options:['CON.txt','notes-aux.txt','NUL.txt','meeting.md'],answer:'BD',explanation:'CON 和 NUL 是设备保留名，另外两个名称没有这一问题。'}
+].map((q,i) => ({ ...q, lesson: lessons[Math.floor(i / 2)].name }));
+
+const builtInBanks = [
+  { id:'intro', name:'文件管理入门', questions:validateBank(sample) },
+  { id:'math', name:'口算热身', questions:validateBank([
+    {question:'12 × (8 − 3) = ?', options:['36','60','72','93']},
+    '0.1 + 0.2 = ?', '180 × 15% = ?', '(42 + 18) ÷ 5 = ?', '1 ÷ 3 = ?', '2.5 × (7 − 1.4) = ?'
+  ])}
+];
+
+const templateCSV = [
+  '题目,A,B,C,D,答案,解析,课程',
+  '一刻钟等于多少分钟？,10,15,20,25,B,一小时的四分之一是 15 分钟。,第一讲',
+  '哪些数是偶数？,2,3,4,7,AC,能被 2 整除的整数是偶数。,第一讲',
+  '一小时等于 3600 秒。,,,,,正确,60 分钟乘以 60 秒。,第二讲',
+  '25 × (8 - 2) = ?,,,,,,,第二讲',
+  '一周有几天？请填阿拉伯数字。,,,,,7,一周共 7 天。,'
+].join('\r\n');
+
+// app/art
+// All artwork is original vector geometry. User text is added via text nodes.
+function lessonArt(type) {
+  const common = `<defs>
+  <pattern id="tiny-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#2b5343" opacity=".21"/></pattern>
+  <filter id="sl-shadow" x="-50%" y="-50%" width="210%" height="230%"><feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#1c392d" flood-opacity=".17"/></filter></defs>
+  <circle cx="180" cy="164" r="139" fill="url(#tiny-grid)"/>
+  <path d="M42 85h19M51.5 75v20M290 212h19m-9.5-10v20" stroke="#173d34" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <path d="m286 43 5 14 14 5-14 5-5 14-5-14-14-5 14-5z" fill="#f7bc53" stroke="#163f35" stroke-width="2.8" stroke-linejoin="round"/>
+  <ellipse cx="176" cy="275" rx="111" ry="13" opacity=".09" fill="#0b332e"/>`;
+  const art = {
+    case: `<g stroke="#163d34" stroke-width="4" stroke-linejoin="round" filter="url(#sl-shadow)">
+    <path d="M62 122V81q0-12 13-12h57l23 23h102q12 0 12 13v127H62Z" fill="#efad48" transform="rotate(-6 164 146)"/>
+    <g transform="rotate(-13 141 141)"><rect x="88" y="52" width="106" height="146" rx="11" fill="#fffdf3"/>
+    <path d="M105 147h68m-68 12h46" stroke="#b9c9bc" stroke-width="6" stroke-linecap="round"/>
+    <text x="140" y="128" font-size="67" text-anchor="middle" font-weight="800" stroke="none" fill="#17483a" font-family="Georgia,serif">G</text></g>
+    <g transform="rotate(12 218 136)"><rect x="168" y="62" width="106" height="146" rx="11" fill="#fffef9"/>
+    <text x="222" y="130" font-size="71" text-anchor="middle" font-weight="800" stroke="none" fill="#d06136" font-family="Georgia,serif">g</text>
+    <path d="M189 158h66m-66 12h46" stroke="#e7d0c1" stroke-width="6" stroke-linecap="round"/></g>
+    <path d="M77 251 51 153q-4-14 11-14h82l22 21 105-7q13-1 10 13l-16 82q-2 11-16 11H90q-10 0-13-8Z" fill="#ffd36e"/>
+    <path d="m66 153 69 1m-46 85h164" stroke="#fff1b1" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="249" cy="211" r="36" fill="#fff9e9"/><path d="M235 204h28m-28 14h28m6 14 24 25" stroke-width="7" stroke-linecap="round"/></g>`,
+    time: `<g stroke="#273d35" stroke-width="4" filter="url(#sl-shadow)" stroke-linejoin="round">
+    <g transform="rotate(-10 159 161)"><rect x="58" y="86" width="206" height="147" rx="15" fill="#fffdf6"/>
+    <path d="m72 201 46-53 39 38 51-60 42 55v34H72Z" fill="#86c4a5"/><circle cx="129" cy="124" r="16" fill="#ffce72"/></g>
+    <g transform="rotate(6 209 187)"><rect x="101" y="128" width="192" height="112" rx="20" fill="#265548"/>
+    <rect x="111" y="137" width="172" height="92" rx="13" fill="#fdf6dd"/>
+    <text x="196" y="198" font-family="Arial,sans-serif" font-size="49" font-weight="bold" text-anchor="middle" fill="#25443a" stroke="none">14:30</text>
+    <circle cx="181" cy="159" r="2" fill="#de6d37" stroke="none"/></g>
+    <path d="M131 261h119" stroke-width="9" stroke="#f6b13a" stroke-linecap="round"/></g>`,
+    device: `<g stroke="#243e37" stroke-width="4" filter="url(#sl-shadow)" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-7 162 164)">
+    <rect x="72" y="61" width="208" height="149" rx="17" fill="#475c54"/><rect x="64" y="54" width="208" height="149" rx="17" fill="#faf6e9"/>
+    <rect x="80" y="70" width="176" height="111" rx="8" fill="#23483e"/><path d="M150 203v18m38-18v18m-66 1h92" stroke-width="9"/>
+    <text x="167" y="142" font-family="monospace" font-size="55" font-weight="bold" text-anchor="middle" fill="#dff499" stroke="none">AUX</text></g>
+    <path d="M239 154q7-12 14 0l47 80q7 15-6 15h-94q-16 0-9-14Z" fill="#ffbd5d"/><path d="M246 183v27m0 16v1" stroke-width="8"/></g>`
+  };
+  const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 310" aria-hidden="true">' + common + art[type] + '</svg>', 'image/svg+xml');
+  return document.importNode(doc.documentElement, true);
+}
+
+// app/dom
+const byId = id => document.getElementById(id);
+function node(tag, css, text) {
+  const item = document.createElement(tag);
+  if (css) item.className = css;
+  if (text !== undefined) item.textContent = text;
+  return item;
+}
+function ico(key) {
+  const gap = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(gap,'svg');
+  const use = document.createElementNS(gap,'use');
+  svg.setAttribute('class','ico');
+  svg.setAttribute('aria-hidden','true');
+  use.setAttribute('href','#i-' + key);
+  svg.append(use);
+  return svg;
+}
+function btn(text, action, css = 'button outline', glyph = '') {
+  const b = node('button',css);
+  b.type = 'button';
+  if (glyph) b.append(ico(glyph));
+  if (text) b.append(text);
+  b.onclick = action;
+  return b;
+}
+function iconButton(text, action, glyph) {
+  const b = btn('', action, 'icon-btn', glyph);
+  b.title = text;
+  b.setAttribute('aria-label',text);
+  return b;
+}
+function group(css, ...parts) {
+  const el = node('div',css);
+  el.append(...parts);
+  return el;
+}
+function selectList(el, entries, current) {
+  el.replaceChildren(...entries.map(([key,label])=>new Option(label,String(key))));
+  el.value = String(current);
+}
+function fieldFor(label, el, id) {
+  el.id = id;
+  const title = node('label','',label);
+  title.htmlFor = el.id;
+  return group('field',title,el);
+}
+function timeLabel(time) {
+  const seconds = Math.max(0, Math.floor(time || 0));
+  const minutes = Math.floor(seconds / 60);
+  return [ ...(minutes >= 60 ? [Math.floor(minutes/60)] : []), minutes % 60, seconds % 60]
+    .map(n => String(n).padStart(2,'0')).join(':');
+}
+function downloadFile(name, data, mime) {
+  const ref = URL.createObjectURL(new Blob([data],{type:mime}));
+  const link = node('a');
+  link.href = ref;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(ref),30000);
+}
+function shortDate() {
+  const now = new Date();
+  return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+}
+
+// app/player
+function createPlayer({progress, ended, chooseFiles, onPlay}) {
+  const stage = byId('stage'), slider = byId('timeline'), play = byId('goPlay');
+  const events = gate();
+  let track = null, video = null, blobURL, running = false, loaded = false, finished = false;
+  let duration = 0, position = 0, rate = 1, interval, lastTick = 0, frame = -1, savedAt = 0;
+  let autoStart = false;
+  function notice(text) {
+    byId('playNotice').textContent = text;
+    byId('playNotice').hidden = !text;
+  }
+  function paintPlay() {
+    const label = running ? '暂停' : finished ? '重播' : '播放';
+    play.title = label;
+    play.setAttribute('aria-label',label);
+    play.replaceChildren(ico(running?'pause':finished?'loop':'play'));
+    play.disabled = slider.disabled = !loaded;
+  }
+  function caption() {
+    const next = Math.min(2, Math.floor(3 * position / duration));
+    if (frame === next) return;
+    frame = next;
+    const [head,text] = track.frames[frame];
+    const tag = node('div','poster-meta','文件管理入门  /  0' + track.id.slice(1));
+    const box = group('poster-copy',tag,node('h2','',head),node('p','',text));
+    const dots = group('poster-steps', ...track.frames.map((_,i)=>node('i',i===frame?'on':'')));
+    const poster = group('poster ' + track.accent,box,lessonArt(track.icon),dots);
+    poster.onclick = toggle;
+    stage.replaceChildren(poster);
+  }
+  function render() {
+    const unit = duration ? Math.min(1,position/duration) : 0;
+    slider.value = String(unit * 100);
+    slider.style.setProperty('--amount', (unit*100).toFixed(2)+'%');
+    slider.setAttribute('aria-valuetext',timeLabel(position)+' / '+timeLabel(duration));
+    byId('timecode').textContent = timeLabel(position) + ' / ' + timeLabel(duration);
+    if (track?.frames) caption();
+  }
+  function save(isEnd = false) {
+    if (!track || !loaded || !duration) return;
+    savedAt = position;
+    progress(track.id,position,duration,isEnd);
+  }
+  function stopTick() {
+    clearInterval(interval);
+    running = false;
+  }
+  function complete() {
+    if (finished || !loaded || !track) return;
+    stopTick();
+    position = duration;
+    finished = true;
+    save(true);
+    render();
+    paintPlay();
+    ended(track.id);
+  }
+  function tick() {
+    if (!running || video) return;
+    const now = performance.now();
+    position += Math.min(0.6,(now - lastTick)/1000) * rate;
+    lastTick = now;
+    if (position >= duration) return complete();
+    render();
+    if (Math.abs(position - savedAt) >= 3) save();
+  }
+  function pause() {
+    autoStart = false;
+    if (video && !video.paused) {
+      if (loaded && !video.seeking && Number.isFinite(video.currentTime)) position = video.currentTime;
+      video.pause();
+    }
+    if (running) { stopTick(); save(); }
+    paintPlay();
+  }
+  function release() {
+    events.revoke();
+    stopTick();
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      video = null;
+    }
+    if (blobURL) URL.revokeObjectURL(blobURL);
+    blobURL = null;
+    loaded = finished = autoStart = false;
+    duration = position = savedAt = 0;
+    frame = -1;
+    track = null;
+  }
+  function failure(message) {
+    stopTick();
+    loaded = false;
+    autoStart = false;
+    paintPlay();
+    notice(message);
+  }
+  function empty(message, action) {
+    const box = group('no-file',ico('learn'),node('h2','',message),
+      node('p','',action ? '重新选择上次的文件即可继续，原进度会保留。' : '支持多选或直接拖入。文件内容留在你的设备上。'),
+      btn(action?'重新关联文件':'选择音视频', chooseFiles, 'button lime compact','up'));
+    stage.replaceChildren(box);
+  }
+  function start() {
+    if (!loaded || running || !track) return;
+    notice('');
+    if (finished || position >= duration - 0.01) {
+      finished = false;
+      position = savedAt = 0;
+      if (video) video.currentTime = 0;
+      render();
+    }
+    if (video) {
+      const selected = video;
+      selected.play().catch(error=>{
+        if (video !== selected || error.name === 'AbortError') return;
+        notice('浏览器暂停了自动播放，请点击播放继续。');
+        paintPlay();
+      });
+      return;
+    }
+    lastTick = performance.now();
+    running = true;
+    paintPlay();
+    onPlay();
+    interval = setInterval(tick,100);
+  }
+  function toggle() { if (running) pause(); else start(); }
+  function open(course, file, mark, speed, auto = false) {
+    release();
+    notice('');
+    stage.replaceChildren();
+    track = course;
+    rate = speed;
+    autoStart = auto;
+    if (!track || (!track.frames && !file)) {
+      empty(track?'请重新关联这段课程':'添加你的第一段课程', Boolean(track));
+      paintPlay(); render();
+      return;
+    }
+    if (track.frames) {
+      loaded = true;
+      duration = track.time;
+      position = savedAt = resumeAt(mark,duration);
+      render();paintPlay();
+      if (autoStart) start();
+      return;
+    }
+    const current = events.issue();
+    const media = node('video');
+    media.controls = true;
+    media.playsInline = true;
+    media.preload = 'metadata';
+    media.setAttribute('aria-label',track.name);
+    const audio = file.type.startsWith('audio/') || /\.(?:mp3|m4a|opus|wav|ogg|flac|aac)$/iu.test(file.name);
+    if (audio) stage.append(group('audio-plate',ico('note'),node('p','',track.name)));
+    media.classList.toggle('sound',audio);
+    video = media;
+    media.onloadedmetadata = ()=>{
+      if (!current()) return;
+      if (!Number.isFinite(media.duration) || media.duration <= 0) return failure('无法读取媒体时长，请检查文件后重新选择。');
+      duration = media.duration;
+      position = savedAt = resumeAt(mark,duration);
+      loaded = true;
+      media.playbackRate = rate;
+      if (position) media.currentTime = position;
+      render();paintPlay();
+      if (autoStart) start();
+    };
+    media.onplay = ()=>{
+      if (!current() || !loaded) return;
+      running = true; finished = false; notice('');paintPlay();onPlay();
+    };
+    media.onpause = ()=>{
+      if (!current() || media.ended || !loaded || !running) return;
+      stopTick(); position = media.currentTime;save();paintPlay();
+    };
+    media.ontimeupdate = ()=>{
+      if (!current() || !loaded || media.seeking) return;
+      position = media.currentTime;
+      render();
+      if (running && Math.abs(position - savedAt) >= 3) save();
+    };
+    media.onseeked = ()=>{
+      if (!current() || !loaded || media.ended) return;
+      position = media.currentTime;
+      if (position < duration - 0.1) finished = false;
+      render();paintPlay();save();
+    };
+    media.onended = ()=>{
+      if (!current() || !running || media.error || !media.ended) return;
+      if (Math.abs(media.currentTime - duration) > 0.3) return failure('播放提前停止，进度已保留。请检查文件后重新关联。');
+      complete();
+    };
+    media.onerror = ()=>{
+      if (!current()) return;
+      failure('浏览器无法播放这个文件，已暂停队列并保留上次进度。请尝试其他格式。');
+    };
+    stage.append(media);
+    blobURL = URL.createObjectURL(file);
+    media.src = blobURL;
+    paintPlay();render();
+  }
+  function seek(percent) {
+    if (!loaded || !duration) return;
+    position = Math.min(Math.max(0, duration * percent / 100),duration);
+    if (video) video.currentTime = position;
+    if (position < duration) finished = false;
+    lastTick = performance.now();
+    render();paintPlay();
+  }
+  play.onclick = toggle;
+  slider.oninput = ()=>seek(+slider.value);
+  slider.onchange = ()=>save();
+  document.addEventListener('visibilitychange', ()=>{
+    if (!document.hidden) return;
+    if (running && track?.frames) pause();
+    else if (running) save();
+  });
+  return { open, pause, release, start, toggle, notice,
+    id:()=>track?.id, isRunning:()=>running, flush:()=>{ if (running) save(); },
+    speed: value=>{rate = value; if (video) video.playbackRate = value;} };
+}
+
+// app/tools
+function notifyUser(message) {
+  const box = byId('toast');
+  clearTimeout(notifyUser.timer);
+  box.hidden = false;
+  box.textContent = message;
+  notifyUser.timer = setTimeout(()=>{ box.hidden = true; },4300);
+}
+
+function newId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+function showProblem(box,error) {
+  box.hidden = false;
+  box.textContent = error.message || String(error);
+  box.className = 'warning';
+  box.setAttribute('role','alert');
+}
+function promptBox() {
+  const box = node('p','info-box');
+  box.hidden = true;
+  return box;
+}
+
+function saveJSON(name,value) {
+  downloadFile(name + '.json',JSON.stringify(value),'application/json;charset=utf-8');
+}
+
+function exportExercises(questions) {
+  saveJSON('studyloop-exercises-' + shortDate(), {questions:questions.map(sourceQuestion)});
+}
+
+function template() {
+  return btn('下载 CSV 模板',()=>downloadFile('studyloop.csv','\ufeff'+templateCSV+'\r\n','text/csv;charset=utf-8'),
+    'button outline compact','down');
+}
+
+function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
+  const dialog = byId('popup'), body = byId('dialogBody');
+  function close() { if (dialog.open) dialog.close(); }
+  function show(title,...parts) {
+    pause();
+    body.replaceChildren(...parts);
+    byId('dialogTitle').textContent = title;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  byId('dismiss').onclick = close;
+
+  function confirm(title, message, label, action) {
+    const report = promptBox();
+    const proceed = btn(label,async()=>{
+      proceed.disabled = true;
+      try {
+        await action();
+        close();
+      } catch(error) { showProblem(report,error); }
+      finally { proceed.disabled = false; }
+    },'button danger');
+    show(title,node('p','',message),report,
+      group('action-row',btn('取消',close),proceed));
+  }
+  function importBank() {
+    const title = node('input');
+    title.maxLength = 100;
+    title.placeholder = '例如 第一周练习';
+    const pick = node('input');
+    pick.type = 'file';
+    pick.accept = '.json,.csv,.tsv,.txt';
+    const area = node('textarea');
+    area.rows = 6;
+    area.spellcheck = false;
+    area.placeholder = '12 × (8 − 3)\n0.1 + 0.2\n1 ÷ 3';
+    const report = promptBox();
+    const save = btn('保存到题库',add,'button primary','plus');
+    let preview = null, timer, revision = 0;
+    function check() {
+      preview = null;
+      save.disabled = true;
+      if (!area.value.trim()) { report.hidden = true; return; }
+      try {
+        preview = parseBank(area.value);
+        const n = preview.filter(q=>q.solved).length;
+        report.textContent = '识别出 ' + preview.length + ' 题，其中 ' + n +
+          ' 题可自动计算。第一题为「' + preview[0].question.slice(0,75) + '」';
+        report.hidden = false;
+        report.className = 'info-box';
+        report.setAttribute('role','status');
+        save.disabled = false;
+      } catch(error) { showProblem(report,error); }
+    }
+    function changed() {
+      revision++;
+      clearTimeout(timer);
+      save.disabled = true;
+      preview = null;
+      timer = setTimeout(check,180);
+    }
+    area.oninput = changed;
+    pick.onchange = async()=>{
+      const file = pick.files[0];
+      if (!file) return;
+      pick.value = '';
+      clearTimeout(timer);
+      const here = ++revision;
+      preview = null;
+      save.disabled = true;
+      try {
+        if (file.size > BANK_LIMIT) throw new Error('题库文件最多 1 MiB');
+        const raw = await file.arrayBuffer();
+        if (revision !== here) return;
+        area.value = new TextDecoder('utf-8',{fatal:true}).decode(raw);
+        title.value = file.name.replace(/\.[^.]+$/u,'').slice(0,100);
+        check();
+      } catch(error) {
+        if (revision === here) showProblem(report,error instanceof TypeError ?
+          new Error('文件编码需要 UTF-8。也可以在表格中复制内容，直接粘贴。') : error);
+      }
+    };
+    async function add() {
+      if (!preview || save.disabled) return;
+      const name = title.value.trim().normalize('NFC') || '练习 ' + shortDate() + ' · ' + (db.get().banks.length + 1);
+      const bank = {id:'b-' + newId(),name,questions:preview};
+      save.disabled = true;
+      try {
+        if (!name.isWellFormed() || name.length > 100) throw new Error('请修改题库名称，最多 100 个字符');
+        await db.change(draft=>addBank(draft,bank));
+        close();
+        onImport(bank);
+      } catch(error) {
+        showProblem(report,error);
+        save.disabled = false;
+      }
+    }
+    save.disabled = true;
+    const sample = btn('填入示例',()=>{
+      title.value = '时间与数字';
+      area.value = templateCSV;
+      revision++;
+      clearTimeout(timer);
+      check();
+    },'link');
+    show('导入题库',
+      node('p','small','支持 UTF-8 的 CSV、TSV、JSON，或每行一个算式的 TXT。每组最多 600 题、1 MiB。文字题需要参考答案。'),
+      group('action-row',template(),sample),
+      fieldFor('题库名称（可留空）',title,'bankName'),
+      fieldFor('从本机选择文件',pick,'bankFile'),
+      fieldFor('或直接粘贴题目',area,'bankText'), report, group('action-row', save, btn('取消',close)));
+  }
+  function batch(bank) {
+    const area = node('textarea');
+    area.rows=6;
+    area.spellcheck=false;
+    area.placeholder = '每行一个作答，按原题序排列';
+    const report = promptBox();
+    const form = fieldFor('按题号顺序粘贴你的作答',area,'answerSheet');
+    const info = node('p','small','每题一行，漏答请保留空行。也可以粘贴 JSON 数组，用 null 表示跳过。选择题填字母，多选例如 AC。');
+    const title = '批量批改 · ' + bank.questions.length+' 题';
+    const preview = btn('查看结果',grade,'button primary','check');
+    function enter() {
+      show(title,node('h3','',bank.name),info,form,report,group('action-row',preview,btn('取消',close)));
+      area.focus();
+    }
+    function grade() {
+      let responses;
+      try { responses=parseResponses(area.value,bank.questions); }
+      catch(error) { return showProblem(report,error); }
+      report.hidden=true;
+      const result = evaluateBank(bank.questions,responses);
+      const batchId = newId();
+      const wrong = bank.questions.filter((_,i)=>result.rows[i].status==='wrong');
+      const output = node('p','info-box');
+      const s = result.summary;
+      output.textContent = '答对 '+s.correct+' 题，答错 '+s.wrong+' 题，跳过 '+s.skipped+' 题。当前为预览，还没有写入学习记录。';
+      const list = group('batch-results');
+      const feedback = promptBox();
+      const apply = btn('计入我的练习',async()=>{
+        if (apply.disabled) return;
+        apply.disabled = true;
+        try {
+          await db.change(draft=>recordBatch(draft.records,bank.questions,responses,batchId));
+          if (dialog.open && apply.isConnected) close();
+          onBatch();
+          notifyUser('已记录 '+s.attempted+' 次作答，跳过的题不计分');
+        } catch(error) {
+          showProblem(feedback,error);
+          apply.disabled=false;
+        }
+      },'button primary','check');
+      apply.disabled=!s.attempted;
+      const downloads = group('action-row',btn('下载批改报告',()=>downloadFile('studyloop-report-'+shortDate()+'.md',
+        renderReport(result,'md'),'text/markdown;charset=utf-8'),'button outline compact','down'));
+      if (wrong.length) downloads.append(btn('导出错题',()=>exportExercises(wrong),'button outline compact','book'));
+      const edit = btn('修改作答',()=>{ if (!apply.disabled || !s.attempted) enter(); },'link');
+      for (const row of result.rows) {
+        const item = node('details');
+        const summary = node('summary');
+        summary.append(node('span','chip'+(row.correct===false?' orange':''),row.number+' · '+
+          (row.correct===null?'跳过':row.correct?'答对':'答错')),node('span','',row.question));
+        item.append(summary,node('p','','作答为 '+(row.input||'未作答')+'。参考答案为 '+row.result));
+        for (const step of row.steps) item.append(node('p','small',step));
+        if (row.explanation) item.append(node('p','small',row.explanation));
+        list.append(item);
+      }
+      show('批改预览',node('h3','',bank.name),output,group('action-row',apply,edit),feedback,downloads,list);
+    }
+    enter();
+  }
+  function backup() { saveJSON('studyloop-backup-' + shortDate(),db.get()); }
+  function data() {
+    const state = db.get();
+    const pick = node('input');
+    pick.type = 'file';
+    pick.accept = '.json';
+    const report = promptBox();
+    pick.onchange = async()=>{
+      const file = pick.files[0];
+      if (!file) return;
+      pick.value = '';
+      pick.disabled = true;
+      try {
+        if (file.size > MAX_STATE * 3) throw new Error('备份过大');
+        const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        if (!dialog.open || !pick.isConnected) return;
+        replace(readState(raw));
+      } catch(error) { showProblem(report,error); }
+      finally { pick.disabled = false; }
+    };
+    function replace(snapshot) {
+      const now = db.get().rev;
+      const incoming = snapshot || blankState();
+      const info = snapshot ? '备份有 ' + incoming.banks.length + ' 个自建题库、' +
+        incoming.records.length + ' 道已作答题和 ' + incoming.media.length + ' 个媒体引用。恢复将替换当前记录，音视频需重新关联。' :
+        '当前页面的课程进度、自建题库、错题记录和设置都会清空。电脑上的文件仍会保留。';
+      confirm(snapshot?'恢复学习数据':'清空本页数据',info + ' 建议先下载一份备份。',
+        snapshot?'确认替换':'确认清空',async()=>{
+          await db.change(draft=>{
+            if (draft.rev !== now) throw new Error('数据已更新，请重新打开学习数据再操作');
+            Object.assign(draft,incoming);
+          });
+          onRestore();
+          notifyUser(snapshot?'已恢复学习数据':'本页数据已清空');
+        });
+    }
+    show('学习数据',
+      node('p','',state.media.length + ' 个媒体引用 · ' + state.banks.length + ' 个自建题库 · 已练 ' + state.records.length + ' 题'),
+      node('p','small', (temporary?'当前仅临时保存，关闭页面前请导出。':'每个浏览器和页面地址的存储空间可能不同。') +
+        ' 备份包含文件名、进度、题库及作答记录，不含音视频内容。请妥善保管。'),
+      group('action-row',btn('下载备份',backup,'button primary','down')),
+      fieldFor('从 StudyLoop 备份恢复',pick,'restoreFile'), report,
+      group('action-row',btn('清空本页数据',()=>replace(null),'button danger compact','trash')));
+  }
+  function help() {
+    const repo = node('a','link','项目源码');
+    repo.href = 'https://github.com/cjy-cwj/studyloop';
+    repo.rel = 'noreferrer noopener';
+    repo.target = '_blank';
+    show('使用说明',
+      node('h3','','从一节课开始'),
+      node('p','small','点击播放试学，或把音视频拖到课程页。一次导入的文件按名称自然排序，最多 200 个。支持的格式取决于浏览器。重新打开时需再次选择原文件。'),
+      node('h3','','每讲结束后自动做什么'),
+      node('p','small','可选连播、暂停、先做随堂题或自动讲解答案。题库中的「课程」填文件名，例如 第一讲.mp4 或 第一讲。没填课程的题放在最后一讲。浏览器如限制连播，请手动点击播放。'),
+      node('h3','','准备练习'),
+      node('p','small','选择题填选项字母，如 B、AC。判断题填正确或错误。填空题按文字匹配。算式可以留空答案，支持四则运算、百分数和括号。自动演示和跳过均不计分。错题连续答对两次会移出待复习。'),
+      node('h3','','整组批改'),
+      node('p','small','点题库旁的「批量批改」，按顺序每行填一个作答，跳过请留空行。可以先查看批改报告、单独导出错题。点「计入我的练习」后才会更新作答记录。'),
+      node('h3','','存储和隐私'),
+      node('p','small','记录写在本机浏览器里。清理网站数据、切换设备或移动离线页面前，先导出备份。请只使用自己有权使用的课程和练习。'),
+      group('action-row',template(),repo));
+  }
+  byId('dataBtn').onclick = data;
+  byId('helpBtn').onclick = help;
+  return {confirm,importBank,batch,close};
+}
+
+// app/practice
+const kindLabel = {single:'单选', multiple:'多选', math:'计算', text:'填空'};
+
+function metrics(entries) {
+  return group('metric-grid', ...entries.map(([label,value])=>
+    group('metric',node('strong','',value),node('span','',label))));
+}
+
+function sectionHead(name,description,...actions) {
+  return group('page-heading',group('',node('h1','',name),node('p','muted',description)), ...actions);
+}
+
+function solution(q,reply) {
+  const wrong = reply?.correct === false;
+  const title = reply?.mode === 'manual' ? (wrong?'这道题已加入错题本':'答对了') :
+    (q.solved?'计算结果':'参考答案');
+  const body = group('solution'+(wrong?' incorrect':''),node('h3','',title),
+    node('p','answer',answerText(q)));
+  if (reply?.mode === 'manual' && !q.options.length) body.append(node('p','small','你的答案为 ' + reply.pick));
+  if (q.steps.length) {
+    const list = node('ol','steps');
+    for (const step of q.steps) list.append(node('li','',step));
+    body.append(list);
+  }
+  if (q.explanation) body.append(node('p','small',q.explanation));
+  body.setAttribute('role','status');
+  return body;
+}
+
+function createPractice({db,dialogs,navigate,view,onStats,continueCourse}) {
+  let round = null, timer, saving = false, reviewLimit = 24, archive = false;
+  const space = byId('page-practice'), book = byId('page-review');
+  const ready = ()=>view() === 'practice' && !document.hidden && !byId('popup').open;
+  const stop = ()=>{clearInterval(timer); timer = undefined;};
+  function suspend() {
+    stop();
+    if (round) round.automatic = false;
+    const control = byId('autoControl');
+    if (control) control.textContent = '继续演示';
+    if (byId('remaining')) byId('remaining').textContent = '已暂停';
+  }
+  function reset() {
+    stop();
+    round = null;
+    archive = false;
+    reviewLimit = 24;
+  }
+  function request(questions,name,automatic=false,origin=null) {
+    if (saving) return notifyUser('正在记录这次作答，请稍后');
+    if (!questions.length) return notifyUser('这里还没有可练习的题目');
+    function begin() {
+      stop();
+      round = {...newPractice(questions,newId()), name, automatic, origin, picks:[], text:''};
+      if (automatic) respond(round,'','demo');
+      navigate('practice');
+    }
+    if (round && currentQuestion(round)) {
+      suspend();
+      dialogs.confirm('开始另一组练习','会结束当前练习，已经批改的记录会保留。','开始新练习',()=>{
+        dialogs.close();
+        begin();
+      });
+    } else begin();
+  }
+  function home() {
+    const mine = db.get().banks;
+    const score = stats(db.get().records);
+    const list = group('bank-grid');
+    const blocks = [
+      ['示例题库',builtInBanks],
+      ['我的题库',mine.slice().reverse()]
+    ];
+    for (const [title,banks] of blocks) {
+      list.append(node('h2','bank-label',title));
+      if (!banks.length) {
+        list.append(group('panel empty',ico('up'),node('h3','','带上自己的题目'),
+          node('p','','选择 CSV、TSV、JSON 或 TXT，也可以直接粘贴算式。'),
+          btn('粘贴或导入',dialogs.importBank,'link')));
+      }
+      for (const bank of banks) {
+        const meta = bank.questions.length + ' 题 · ' + (bank.id === 'intro'?'跟随示例课程':bank.id === 'math'?'逐步计算':'自建题库');
+        const start = ()=>request(bank.questions,bank.name);
+        const open = btn('',start,'bank-open');
+        open.append(group('number ' + (bank.id==='intro'?'mint':bank.id==='math'?'peach':'lavender'),ico(bank.id==='math'?'auto':'book')),
+          group('',node('h2','',bank.name),node('p','small',meta)));
+        const actions = group('bank-actions', btn('自己练',start,'button primary'),
+          btn('自动演示',()=>request(bank.questions,bank.name,true),'button outline','auto'),
+          btn('批量批改',()=>dialogs.batch(bank),'button outline'));
+        if (bank.id.startsWith('b-')) {
+          const remove = iconButton('移除题库 ' + bank.name,()=>dialogs.confirm('移除题库',
+            '移除「' + bank.name + '」后，做过的题仍保留在学习记录中。','确认移除',async()=>{
+              await db.change(s=>{
+                s.banks = s.banks.filter(item=>item.id!==bank.id);
+                if (s.current.bank===bank.id) s.current.bank='intro';
+              });
+              onStats();
+              home();
+            }),'trash');
+          actions.append(iconButton('导出题库 ' + bank.name,()=>exportExercises(bank.questions),'down'),remove);
+        }
+        list.append(group('bank-row',open,actions));
+      }
+    }
+    const side = group('panel',node('h2','','我的练习'),
+      metrics([['已练题目',score.distinct],['首次答对',score.firstHits],['作答次数',score.answers],['待复习',score.pending]]),
+      node('p','small','只统计你亲自提交的答案。自动演示和跳过都不计入成绩。'),
+      group('action-row',btn('打开错题本',()=>navigate('review'),'link')));
+    space.replaceChildren(sectionHead('练习','自己作答，或让题目逐步展示解法。',
+      btn('导入题库',dialogs.importBank,'button primary','plus')),group('work-grid',list,side));
+  }
+  function listResults() {
+    const s = round;
+    const score = practiceSummary(s);
+    const mistake = s.responses.filter(a=>a.correct===false).map(a=>a.q);
+    const actions = group('action-row');
+    if (s.origin) actions.append(btn(s.origin.next?'继续下一讲':'回到课程',()=>finishCourse(s),'button primary','learn'));
+    if (mistake.length) actions.append(btn('重练本轮错题',()=>request(mistake,'本轮错题'),'button primary','loop'));
+    actions.append(btn('再练一次',()=>request(s.items,s.name)),btn('返回题库',leaveRound,'link'));
+    const heading = score.attempted ? '本轮答对 ' + score.correct + ' / ' + score.attempted + ' 题' :
+      score.shown === s.items.length?'本轮演示结束':'本轮已结束';
+    space.replaceChildren(sectionHead(s.name,'本次共 ' + s.items.length + ' 题'),
+      group('panel practice-card',node('h2','',heading),
+        metrics([['亲自作答',score.attempted],['答错',mistake.length],['查看演示',score.shown],['跳过',score.skipped]]),
+        node('p','small','查看答案和跳过的题不计分。'), actions));
+  }
+  function finishCourse(s) {
+    if (s !== round) return;
+    reset();
+    continueCourse(s.origin);
+  }
+  function leaveRound() {
+    if (saving) return;
+    const leave = ()=>{ reset(); navigate('practice'); };
+    if (currentQuestion(round)) {
+      dialogs.confirm('结束本轮练习','已批改的作答会保留，未完成的题不计分。','结束本轮',leave);
+    } else leave();
+  }
+  function move(s,index) {
+    if (!ready() || saving || s !== round || s.index !== index || !s.responses[index]) return;
+    stop();
+    const next = advance(s);
+    s.text = '';
+    s.picks = [];
+    if (!next && s.automatic && s.origin?.next) return finishCourse(s);
+    if (next && s.automatic) respond(s,'','demo');
+    present();
+  }
+  function countdown(box,s,index) {
+    stop();
+    if (!s.automatic) return;
+    const till = performance.now() + db.get().settings.explain * 1000;
+    function tick() {
+      if (!ready() || s !== round || s.index!==index || !s.automatic) return stop();
+      const left = Math.ceil((till-performance.now())/1000);
+      box.textContent = left + ' 秒后继续';
+      if (left <= 0) move(s,index);
+    }
+    timer = setInterval(tick,200);
+    tick();
+  }
+  async function submit(s,index,mode) {
+    if (!ready() || saving || s!==round || s.index!==index || s.responses[index]) return;
+    const q = currentQuestion(s);
+    let response;
+    try {
+      response = respond(s,q.options.length?s.picks:s.text,mode);
+      if (!response) return;
+      if (mode==='manual') {
+        saving = true;
+        await db.change(draft=>saveResponse(draft.records,response));
+        onStats();
+      }
+    } catch(error) {
+      if (response) s.responses.pop();
+      notifyUser(error.message);
+      return;
+    } finally { saving = false; }
+    if (s===round && view()==='practice') present(true);
+  }
+  function progressPanel(s) {
+    const brief = practiceSummary(s);
+    const grid = group('numbers');
+    const from = Math.floor(s.index/30)*30;
+    for (let i=from; i<Math.min(from+30,s.items.length); i++) {
+      const a = s.responses[i];
+      const state = !a?'':a.mode==='manual'?(a.correct?'correct':'wrong'):a.mode;
+      const square = node('span','square '+state+(s.index===i?' current':''),i+1);
+      square.title = '第 ' + (i+1) + ' 题 · ' + ({correct:'答对',wrong:'答错',demo:'已展示',skip:'已跳过'}[state]||'待答');
+      grid.append(square);
+    }
+    const panel = group('panel',node('h2','','本轮进度'),grid,
+      node('p','small','答对 ' + brief.correct + ' · 答错 ' + (brief.attempted-brief.correct) +
+      ' · 演示 ' + brief.shown + ' · 跳过 ' + brief.skipped));
+    if (s.responses[s.index]?.mode==='demo') {
+      const delay = node('select');
+      delay.id = 'demoDelay';
+      selectList(delay,[3,6,10].map(seconds=>[seconds,seconds+' 秒']),db.get().settings.explain);
+      delay.onchange = async()=>{
+        const value = Number(delay.value);
+        stop();
+        try { await db.change(draft=>{ draft.settings.explain=value; }); }
+        catch(error) { notifyUser(error.message); }
+        if (s===round && ready()) present();
+      };
+      const label = node('label','','每题停留');
+      label.htmlFor = delay.id;
+      panel.append(group('control',label,delay),node('p','muted','演示只展示答案，不改变成绩。'));
+    }
+    return panel;
+  }
+  function present(afterAnswer=false) {
+    stop();
+    const s = round;
+    if (!s) return home();
+    const index = s.index, q = currentQuestion(s);
+    if (!q) return listResults();
+    const reply = s.responses[index];
+    const title = node('h2','',q.question);
+    title.id = 'prompt';
+    title.tabIndex = -1;
+    const badge = group('badge-row',node('span','chip',kindLabel[q.kind]),
+      node('span','small','第 '+(index+1)+' / '+s.items.length+' 题'));
+    if (q.lesson) badge.append(node('span','small',q.lesson));
+    if (reply?.mode==='demo') badge.append(node('span','chip orange','演示 · 不计分'));
+    const demo = reply?.mode==='demo';
+    const card = group('panel practice-card'+(demo?' demonstrating':''),badge,title);
+    const inputs = group('answers'), actions = group('action-row');
+    const choose = btn('提交答案',()=>submit(s,index,'manual'),'button primary','check');
+    choose.disabled = true;
+    if (q.options.length) {
+      if (demo && q.options.every(value=>Array.from(value).length<=12)) inputs.classList.add('short-options');
+      const toggle = ()=>{
+        [...inputs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(s.picks.includes(LETTERS[i]))));
+        choose.disabled = !s.picks.length;
+      };
+      q.options.forEach((value,i)=>{
+        const k = LETTERS[i];
+        const input = btn('',()=>{
+          if (s!==round || s.index!==index || s.responses[index] || saving) return;
+          if (q.kind==='multiple') s.picks = s.picks.includes(k)?s.picks.filter(n=>n!==k):[...s.picks,k];
+          else s.picks = [k];
+          toggle();
+        },'choice');
+        input.append(node('span','letter',k),node('span','',value));
+        if (reply) {
+          input.disabled = true;
+          const correct = q.answer.includes(k);
+          if (correct || reply.pick.includes(k)) {
+            input.classList.add(correct?'yes':'no');
+            input.append(ico(correct?'check':'close'));
+          }
+        }
+        inputs.append(input);
+      });
+      toggle();
+      card.append(inputs);
+    } else if (!reply) {
+      const entry = node('input');
+      entry.type = 'text';
+      entry.placeholder = q.kind==='math'?'填写结果，例如 0.5 或 1/2':'填写答案';
+      entry.setAttribute('aria-label','你的答案');
+      entry.autocomplete = 'off';
+      entry.maxLength = 260;
+      entry.value = s.text;
+      choose.disabled = !s.text.trim();
+      entry.oninput = ()=>{s.text=entry.value;choose.disabled=!s.text.trim();};
+      entry.onkeydown = event=>{
+        if (event.key==='Enter' && !event.isComposing && !event.repeat && !choose.disabled) choose.click();
+      };
+      inputs.append(entry);
+      card.append(inputs);
+    }
+    if (!reply) {
+      actions.append(choose,btn('看解法',()=>submit(s,index,'demo'),'button outline','auto'),
+        btn('跳过',()=>{respond(s,'','skip');move(s,index);},'link'));
+    } else {
+      if (reply.mode!=='skip') card.append(solution(q,reply));
+      const last = index + 1 === s.items.length;
+      const next = btn(last?(s.automatic&&s.origin?.next?'继续下一讲':'看本轮结果'):'下一题',()=>move(s,index),'button primary','arrow');
+      actions.append(next);
+      if (reply.mode==='demo') {
+        const pause = btn(s.automatic?'暂停演示':'继续演示',()=>{
+          s.automatic = !s.automatic;
+          present();
+        });
+        pause.id = 'autoControl';
+        const left = node('span','small');
+        left.id = 'remaining';
+        actions.append(pause,left);
+        countdown(left,s,index);
+      }
+    }
+    card.append(actions);
+    const head = sectionHead(s.name,s.origin?'随堂练习 · ' + s.origin.name:demo?'逐题演示，可以随时暂停':'练完一组即可查看本轮结果',
+      btn('结束本轮',leaveRound,'button outline compact','close'));
+    space.replaceChildren(head,group('work-grid',card,progressPanel(s)));
+    if (afterAnswer && reply) {
+      const content = card.querySelector('.solution');
+      if (content && content.getBoundingClientRect().bottom>window.innerHeight) {
+        content.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
+    }
+    if (!afterAnswer && !s.automatic) title.focus({preventScroll:true});
+    if (!afterAnswer) window.scrollTo({top:0});
+  }
+  function review() {
+    const all = db.get().records.filter(r=>r.hits<r.tries).sort((a,b)=>b.lastAt-a.lastAt);
+    const pending = all.filter(isPending), learned = all.filter(r=>!isPending(r));
+    const list = archive?learned:pending;
+    const filters = group('segment filter');
+    for (const [label,value] of [['待复习 '+pending.length,false],['已掌握 '+learned.length,true]]) {
+      const tab = btn(label,()=>{archive=value;reviewLimit=24;review();},'');
+      tab.setAttribute('aria-pressed',String(value===archive));
+      filters.append(tab);
+    }
+    const batch = list.slice(0,60).map(r=>r.q);
+    const start = btn(list.length>60?'练前 60 题':'开始重练',()=>request(batch,'错题重练'),'button primary','loop');
+    start.disabled = !batch.length;
+    const tools = group('between review-actions',filters);
+    if (list.length) {
+      for (let from=0;from<list.length;from+=600) {
+        const label = list.length<=600?'导出本组题目':'导出第 '+(from+1)+'–'+Math.min(from+600,list.length)+' 题';
+        tools.append(btn(label,()=>exportExercises(list.slice(from,from+600).map(r=>r.q)),'link'));
+      }
+    }
+    const rows = group('review-list');
+    if (!list.length) rows.append(group('panel empty',ico('book'),
+      node('h2','',archive?'还没有已掌握的错题':'暂时没有待复习的题目'),
+      node('p','','做错的题会自动出现在这里。连续两次答对，就会转到已掌握。'),
+      btn('去练习',()=>navigate('practice'),'button primary compact')));
+    for (const r of list.slice(0,reviewLimit)) {
+      const q = r.q;
+      const detail = node('details');
+      detail.append(node('summary','','查看答案和解析'),solution(q));
+      const badges = group('badge-row',node('span','chip',kindLabel[q.kind]),node('span','small',
+        '答错 '+(r.tries-r.hits)+' 次 · 连续答对 '+r.streak+' 次' + (q.lesson?' · '+q.lesson:'')));
+      const card = group('panel review-row',
+        group('between',group('',badges,node('h2','',q.question)),
+          btn('重练这题',()=>request([q],'错题重练'),'button outline compact','loop')),
+        node('p','wrong-copy','上次错答为 ' + r.lastWrong),detail);
+      rows.append(card);
+    }
+    if (reviewLimit < list.length) rows.append(btn('再显示 24 道',()=>{
+      reviewLimit += 24;
+      review();
+    }));
+    book.replaceChildren(sectionHead('错题本','同一道题连续答对两次，自动移到已掌握。',start),tools,rows);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden && round?.automatic) {
+      suspend();
+      if (byId('remaining')) byId('remaining').textContent = '已暂停';
+    }
+  });
+  return { request, reset, suspend, busy:()=>saving,
+    render:section=>{ if (section==='practice') present(); if (section==='review') review(); } };
+}
+
+// app/ui
+function openStorage() {
+  try {
+    const backend = window.localStorage;
+    const key = STORAGE_KEY+'.probe';
+    backend.setItem(key,'1');
+    backend.removeItem(key);
+    const lock = navigator.locks ? job=>navigator.locks.request(STORAGE_KEY,job) : undefined;
+    return {db:createStore(backend,lock), temporary:false};
+  } catch {
+    let raw = null;
+    byId('storageWarning').hidden = false;
+    byId('storageWarning').textContent = '本机存储不可用或原记录无法读取。原记录未被覆盖。本次仅暂存，关闭页面前请下载备份。';
+    byId('saveBadge').textContent = '本次仅临时保存';
+    return {db:createStore({getItem:()=>raw, setItem:(_,v)=>{raw=v;}}), temporary:true};
+  }
+}
+
+function startApp() {
+  for (const el of document.querySelectorAll('i[data-icon]')) el.replaceWith(ico(el.dataset.icon));
+  if (location.protocol==='https:' && location.hostname==='cjy-cwj.github.io') {
+    const tools = group('inline site-tools');
+    for (const [label,file] of [['下载离线版','StudyLoop.html'],['下载 Skill','studyloop-skill.zip']]) {
+      const link = node('a','link',label);
+      link.href = './'+file;
+      link.download = file;
+      tools.append(link);
+    }
+    byId('saveBadge').after(tools);
+  }
+  const {db,temporary} = openStorage();
+  const labels = [['learn','课程','learn'],['practice','练习','test'],['review','错题本','book']];
+  const tabs = new Map(), sources = new Map(), imports = gate();
+  let page = 'learn', shelf = db.get().current.shelf, id = db.get().current[shelf];
+  let importing = false;
+  const local = ()=>shelf==='local';
+  const tracks = ()=>local()?db.get().media:lessons;
+  const banks = ()=>[...builtInBanks,...db.get().banks];
+  const linked = ()=>local()?banks().find(b=>b.id===db.get().current.bank) || builtInBanks[0]:builtInBanks[0];
+  function context() {
+    const all = tracks();
+    const index = all.findIndex(t=>t.id===id);
+    const track = all[index];
+    const next = index<0?null:all[index+1];
+    const questions = track ? linkedQuestions(linked().questions,track.name,!next):[];
+    return {index,track,next,questions};
+  }
+  function warn(error) {
+    const warn = byId('storageWarning');
+    warn.hidden = false;
+    warn.textContent = error.message || '本次修改未能保存，请重试';
+  }
+  async function change(edit,after) {
+    try {
+      if (await db.change(edit)) after?.();
+      return true;
+    } catch(error) { warn(error); return false; }
+  }
+  const chooseFiles = ()=>byId('mediaPicker').click();
+  const player = createPlayer({
+    progress:(ref,pos,duration,end)=>change(s=>recordPosition(s,ref,pos,duration,end),()=>updateMarks(ref)),
+    ended:lessonEnded,
+    chooseFiles,
+    onPlay:()=>{ if (page!=='learn' || byId('popup').open) player.pause(); }
+  });
+  function pause() { player.pause(); practice.suspend(); }
+  const dialogs = createDialogs({db,temporary,pause,
+    onBatch:()=>{
+      onStats();
+      if (page==='practice' || page==='review') practice.render(page);
+    },
+    onImport:bank=>{
+      onStats();
+      navigate('practice');
+      notifyUser('已导入「' + bank.name + '」，共 ' + bank.questions.length + ' 题');
+    },
+    onRestore:()=>{
+      imports.revoke();
+      sources.clear();
+      player.release();
+      practice.reset();
+      shelf = db.get().current.shelf;
+      id = db.get().current[shelf];
+      byId('storageWarning').hidden = !temporary;
+      openLesson();
+      navigate('learn');
+    }
+  });
+  const practice = createPractice({db,dialogs,navigate,view:()=>page,onStats,continueCourse});
+  for (const [key,title,icon] of labels) {
+    const tab = btn(title,()=>navigate(key),'nav-item',icon);
+    tabs.set(key,tab);
+    byId('nav').append(tab);
+  }
+  const count = node('span','counter');
+  tabs.get('review').append(count);
+  function onStats() {
+    const pending = stats(db.get().records).pending;
+    count.hidden = !pending;
+    count.textContent = pending;
+    updateRules();
+  }
+  function navigate(target) {
+    if (!tabs.has(target) || practice.busy()) return;
+    if (target!=='learn') player.pause();
+    if (target!=='practice') practice.suspend();
+    for (const [key,tab] of tabs) {
+      byId('page-'+key).hidden = key!==target;
+      if (key===target) tab.setAttribute('aria-current','page');
+      else tab.removeAttribute('aria-current');
+    }
+    page = target;
+    if (target==='learn') {
+      renderQueue();
+      updateRules();
+    } else practice.render(target);
+    if (location.hash!=='#'+target) {
+      try { history.replaceState(null,'','#'+target); } catch { /* Some file: viewers restrict history changes. */ }
+    }
+    window.scrollTo({top:0});
+  }
+  function route() {
+    const key = location.hash.slice(1);
+    if (key==='math') return practice.request(builtInBanks[1].questions,builtInBanks[1].name,true);
+    navigate(tabs.has(key)?key:'learn');
+  }
+  byId('brand').onclick = event=>{ event.preventDefault(); navigate('learn'); };
+  window.addEventListener('hashchange',route);
+
+  function describe(track) {
+    const mark = db.get().marks[track.id];
+    const time = mark?.duration || track.time;
+    const parts = [];
+    if (mark?.complete) parts.push('已播完');
+    else if (mark?.position) parts.push('上次 '+timeLabel(mark.position));
+    if (time) parts.push(timeLabel(time));
+    if (local() && !sources.has(track.id)) parts.push('待关联');
+    if (local() && !parts.length) parts.push((track.size/1048576).toFixed(1)+' MB');
+    if (local() && tracks().some(other=>other.id!==track.id && other.name===track.name)) {
+      parts.push('编号 '+track.id.slice(2,8));
+    }
+    return parts.join(' · ');
+  }
+  const references = new Map();
+  function updateMarks(ref) {
+    const track = tracks().find(row=>row.id===ref);
+    if (!track) return;
+    const line = references.get(ref);
+    if (line) { line.textContent=describe(track); line.classList.toggle('done',Boolean(db.get().marks[ref]?.complete)); }
+    updateTotal();
+  }
+  function updateTotal() {
+    const all = tracks(), done = all.filter(item=>db.get().marks[item.id]?.complete).length;
+    byId('queueCount').textContent = '已播完 '+done+' / '+all.length;
+    byId('learnSub').textContent = local() ? '本地课程 · '+all.length+' 讲 · 已关联 '+all.filter(t=>sources.has(t.id)).length+' 讲' :
+      '文件管理入门 · 3 讲 · 1 分 12 秒';
+  }
+  function renderQueue() {
+    const rows = byId('lessonRows');
+    rows.replaceChildren();
+    references.clear();
+    for (const item of byId('shelves').querySelectorAll('button')) {
+      item.setAttribute('aria-pressed',String(item.dataset.shelf===shelf));
+    }
+    const all = tracks();
+    if (!all.length) rows.append(btn('选择本地音视频',chooseFiles,'drop-block','up'));
+    all.forEach((track,index)=>{
+      const active = track.id===id;
+      const play = btn('',()=>select(shelf,track.id,player.isRunning()),'lesson-link');
+      play.title = track.name;
+      if (active) play.setAttribute('aria-current','true');
+      const small = node('span','small'+(db.get().marks[track.id]?.complete?' done':''),describe(track));
+      references.set(track.id,small);
+      const meta = node('span','meta');
+      meta.append(node('strong','',track.name),small);
+      play.append(node('span','number '+(track.accent || ['mint','peach','lavender'][index%3]),String(index+1).padStart(2,'0')),meta);
+      const line = group('lesson-line'+(active?' active':''),play);
+      if (local()) {
+        const remove = iconButton('移除 ' + track.name,()=>removeTrack(track),'close');
+        remove.classList.add('remove');
+        line.append(remove);
+      }
+      rows.append(line);
+    });
+    const active = rows.querySelector('.active');
+    if (active && rows.scrollHeight>rows.clientHeight) {
+      rows.scrollTop += active.getBoundingClientRect().top - rows.getBoundingClientRect().top - rows.clientHeight/3;
+    }
+    updateTotal();
+  }
+
+  function updateRules() {
+    const {index,track,next,questions} = context();
+    const conf = db.get().settings;
+    byId('trackLabel').textContent = track?'第 ' + (index + 1) + ' 讲 · 共 ' + tracks().length + ' 讲':'本地课程';
+    byId('currentTitle').textContent = track?.name || '等待导入';
+    byId('lessonQuiz').disabled = !track;
+    byId('prevLesson').disabled = index<=0;
+    byId('nextLesson').disabled = !next;
+    byId('rate').value = String(conf.rate);
+    byId('follow').value = conf.follow;
+    byId('linkedBankRow').hidden = !local();
+    if (local()) selectList(byId('linkedBank'),banks().map(b=>[b.id,b.name]),linked().id);
+    const hint = {
+      queue:'播放完自动衔接下一讲。你也可以随时暂停，回来接着看。',
+      practice:'播完先自己答题，完成后选择是否继续下一讲。',
+      demo:'播完逐题展示答案和解析，再自动续播。演示不计分。',
+      stop:'这一讲播完后停下，等你手动继续。'
+    }[conf.follow];
+    const associated = !track?'':questions.length?' 本讲有 '+questions.length+' 道随堂题。':
+      ' 本讲暂无关联题。请在题库的「课程」列填写文件名。';
+    byId('followHint').textContent = hint+associated;
+    byId('lessonQuiz').title = questions.length?'练习本讲的 '+questions.length+' 道题':'打开题库';
+  }
+  function openLesson(auto=false) {
+    const {track} = context();
+    player.open(track,sources.get(id),db.get().marks[id],db.get().settings.rate,auto);
+    renderQueue();
+    updateRules();
+  }
+  function select(groupKey,key,auto=false) {
+    if (page!=='learn') return;
+    if (key===id && groupKey===shelf) {
+      if (auto) player.start();
+      return;
+    }
+    player.pause();
+    shelf = groupKey;
+    id = key;
+    openLesson(auto);
+    change(s=>{
+      if (groupKey==='local' && key && !s.media.some(row=>row.id===key)) return false;
+      s.current.shelf=groupKey;
+      s.current[groupKey]=key;
+    });
+  }
+  function removeTrack(track) {
+    dialogs.confirm('从队列移除','移除「'+track.name+'」和这段课程的播放进度。电脑上的原文件会保留。','确认移除',async()=>{
+      await db.change(s=>{
+        const at = s.media.findIndex(t=>t.id===track.id);
+        if (at<0) return false;
+        s.media.splice(at,1);
+        delete s.marks[track.id];
+        if (s.current.local===track.id) s.current.local=s.media[at]?.id || s.media[at-1]?.id || '';
+      });
+      sources.delete(track.id);
+      if (id===track.id) { id=db.get().current.local; openLesson(); }
+      else {renderQueue();updateRules();}
+    });
+  }
+  function lessonQuiz(automatic=false,after=false) {
+    const {track,next,questions} = context();
+    if (!track) return;
+    player.pause();
+    if (!questions.length) {
+      navigate('practice');
+      return notifyUser('本讲尚未关联题目。导入时在「课程」列填写本讲文件名。');
+    }
+    practice.request(questions,track.name,automatic,{id, name:track.name, shelf, next:after?next?.id:null});
+  }
+  function lessonEnded(ref) {
+    if (ref!==id || page!=='learn' || byId('popup').open) return;
+    const {next,questions} = context();
+    const action = afterLesson(db.get().settings.follow,questions.length,next);
+    if (action==='next') return select(shelf,next.id,true);
+    if (action==='practice' || action==='demo') return lessonQuiz(action==='demo',true);
+    notifyUser(action==='finish'?'已经播到队列末尾':'本讲已播完');
+  }
+  function continueCourse(origin) {
+    navigate('learn');
+    if (shelf!==origin.shelf || id!==origin.id) return notifyUser('队列已切换，可手动选择下一讲');
+    if (origin.next && context().next?.id===origin.next) select(shelf,origin.next,true);
+  }
+  async function importMedia(fileList) {
+    if (importing || !fileList.length) return;
+    if (fileList.length>MAX_MEDIA) return notifyUser('每次最多导入 200 个音视频文件');
+    const active = imports.issue();
+    const fresh = new Map(), entries = [];
+    importing = true;
+    byId('addMedia').disabled = true;
+    player.pause();
+    try {
+      for (const file of orderMedia(fileList)) {
+        const entry = await mediaEntry(file);
+        if (!active()) return;
+        fresh.set(entry.id,file);
+        entries.push(entry);
+      }
+      await db.change(s=>{
+        if (!active()) return false;
+        s.media = mergeMedia(s.media,entries);
+        if (!fresh.has(s.current.local)) s.current.local = entries[0].id;
+        s.current.shelf='local';
+      });
+      if (!active()) return;
+      for (const [key,file] of fresh) sources.set(key,file);
+      if (page==='learn') {
+        player.pause();
+        shelf = 'local';
+        id = db.get().current.local;
+        openLesson();
+      }
+      notifyUser('已关联 ' + fresh.size + ' 个音视频，重复项已合并');
+    } catch(error) { notifyUser(error.message); }
+    finally { importing=false;byId('addMedia').disabled=false; }
+  }
+  byId('addMedia').onclick = chooseFiles;
+  byId('mediaPicker').onchange = event=>{
+    const files = Array.from(event.target.files);
+    event.target.value='';
+    importMedia(files);
+  };
+  for (const name of ['drop','dragover']) document.addEventListener(name,event=>{
+    if (!event.dataTransfer?.types.includes('Files')) return;
+    event.preventDefault();
+    if (name==='drop' && page==='learn' && !byId('popup').open) importMedia(event.dataTransfer.files);
+  });
+  for (const item of byId('shelves').querySelectorAll('button')) {
+    item.onclick = ()=>{
+      const target = item.dataset.shelf;
+      select(target,db.get().current[target] || (target==='local'?db.get().media[0]?.id || '':'s1'));
+    };
+  }
+  function jump(by) {
+    const row = tracks()[context().index+by];
+    if (row) select(shelf,row.id,player.isRunning());
+  }
+  byId('prevLesson').onclick = ()=>jump(-1);
+  byId('nextLesson').onclick = ()=>jump(1);
+  byId('lessonQuiz').onclick = ()=>lessonQuiz();
+  selectList(byId('rate'),PLAY_RATES.map(n=>[n,n+'×']),db.get().settings.rate);
+  for (const control of ['rate','follow','linkedBank']) {
+    byId(control).onchange = async event=>{
+      const selected = event.target.value;
+      await change(s=>{
+        if (control==='rate') s.settings.rate=Number(selected);
+        else if (control==='follow') s.settings.follow=selected;
+        else if (['intro','math'].includes(selected) || s.banks.some(b=>b.id===selected)) s.current.bank=selected;
+      });
+      updateRules();
+      player.speed(db.get().settings.rate);
+    };
+  }
+  window.addEventListener('storage',event=>{
+    if (temporary || (event.key!==null && event.key!==STORAGE_KEY)) return;
+    try {
+      if (!db.refresh()) return;
+      if (local() && id && !tracks().some(t=>t.id===id)) {
+        player.release(); id=db.get().current.local; openLesson();
+      }
+      renderQueue();
+      onStats();
+      player.speed(db.get().settings.rate);
+      if (page==='review') practice.render(page);
+    } catch(error) { warn(error); }
+  });
+  window.addEventListener('pagehide',()=>player.flush());
+  openLesson();
+  onStats();
+  route();
+}
+startApp();
+</script>
+</body>
+</html>

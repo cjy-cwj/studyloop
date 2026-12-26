@@ -1,0 +1,27 @@
+name: 问题反馈 / Bug report
+description: 用一个小例子重现播放、批改或导入问题。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请用虚构的文件名和最小示例。不要上传课程、备份、原始答卷、账号或密钥。
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境 / Environment
+      placeholder: StudyLoop 0.1.0, Windows 11, Edge, offline HTML
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤与最小示例 / Steps and a small example
+      description: 从哪里进入、用了什么数据、点了哪个按钮？
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 实际结果和期望结果 / Actual and expected behavior
+    validations:
+      required: true

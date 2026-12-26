@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; media-src blob:">
+<title>StudyLoop · 本地媒体测试</title>
+<style>
+  body{font:16px/1.65 system-ui;margin:28px auto;padding:0 20px;max-width:760px;color:#18372e}
+  h1{font-size:24px}button{font:inherit;background:#155343;color:white;border:0;border-radius:8px;padding:8px 18px}
+  video{display:block;width:100%;max-height:65px}#goPlay,#stage svg{display:none}#stage p{margin:8px 0}
+  #timeline{width:60%}#playNotice{color:#84481a}
+</style>
+<h1>StudyLoop 本地媒体测试</h1>
+<p>生成两段同名的静音 WAV 和一段无效数据。检查浏览器的实际播放、暂停、续播、切换和错误处理。无需选择个人文件，也不会写入学习记录。</p>
+<button id="run" disabled>准备中</button>
+<div id="stage"></div>
+<button id="goPlay" disabled>播放</button>
+<input id="timeline" type="range" step=".1" min="0" max="100" aria-label="播放进度">
+<span id="timecode"></span>
+<p id="playNotice" hidden></p>
+<ol id="results" aria-live="polite"></ol>
+<strong id="verdict" role="status"></strong>
+<script type="module" src="./media.mjs"></script>
+</html>
