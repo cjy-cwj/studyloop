@@ -1,4 +1,0 @@
-interface:
-  display_name: "StudyLoop 学练助手"
-  short_description: "在本地批量解算式、批改自备练习，并把答错的题整理成可重练的题库"
-  default_prompt: "用 $studyloop 批改我提供的练习和作答，解释错因并整理可重练的错题。"
