@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="StudyLoop 在本机连播课程、批量演示四则运算、批改自备题库并整理错题。无需注册。">
 <meta name="theme-color" content="#f6f7f2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-63PXSVUyr1SwYAYGaMBpL3wywlxPjScTmsj+j4AOc68='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-gt2Gcu1QJ/K2ke4kCRGNZsrCFOgEOQAfvEIJdcXWui8='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>StudyLoop · 学练助手</title>
 <style>
 :root{
@@ -230,6 +230,29 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 .page-heading>div:first-child,.bank-grid,.bank-open,.answers,.badge-row,.review-row,.practice-card{min-width:0;overflow-wrap:anywhere}
 .bank-label:first-child{margin-top:0}
 .review-actions{margin-bottom:16px;flex-wrap:wrap}
+.export-host:not(:empty){margin:16px 0;padding:16px;border-radius:15px;background:var(--soft)}
+.export-parts .field{border-top:1px solid var(--line);padding-top:16px;grid-template-columns:minmax(0,1fr)}
+.export-parts .field+p{margin-top:6px;font-variant-numeric:tabular-nums}
+.export-parts .action-row{margin-top:12px}
+.restore-table{width:100%;border-spacing:0;margin:17px 0 12px;font-variant-numeric:tabular-nums;font-size:14px}
+.restore-table th,.restore-table td{text-align:right;padding:8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.restore-table th:first-child{text-align:left;padding-left:3px}
+.restore-table thead th{background:var(--soft);font-weight:500;color:var(--weak)}
+.restore-table label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:29px}
+.restore-table input{width:18px;height:18px;margin:0;accent-color:var(--pine)}
+.restore-table .will-add{font-weight:700;color:var(--pine);background:#eff8dc}
+.sub-mark{margin-left:25px;font-weight:400;color:var(--weak)}
+.restore-notes:not(:empty){margin:12px 0 14px}
+.restore-notes details{background:#fff5df;padding:10px 12px;border-radius:10px;color:#7b471e;overflow-wrap:anywhere;font-size:14px}
+.restore-notes summary{cursor:pointer}
+.recovery-secondary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.recovery-secondary .replace-link{color:var(--red)}
+@media(max-width:410px){
+ .restore-table{font-size:13px}
+ .restore-table th,.restore-table td{padding:7px 4px}
+ .restore-table label{gap:5px}
+ .sub-mark{margin-left:23px}
+}
 .segment.filter{width:min(100%,300px);margin:0}
 .review-row .badge-row{margin-bottom:8px}
 .choice[aria-pressed=true].yes .letter{color:#fff;background:#245b3d}
@@ -471,7 +494,7 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 <section id="page-review" hidden aria-label="错题本"></section>
 </main>
 <footer class="frame foot"><span id="saveBadge"><i data-icon="lock"></i>仅保存在本机</span><div>
-  <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.2.0</span>
+  <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.3.0</span>
 </div></footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="popup" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon-btn" id="dismiss" aria-label="关闭"><i data-icon="close"></i></button></div><div id="dialogBody"></div></dialog>
@@ -675,6 +698,12 @@ function identity(q) {
   return JSON.stringify([q.lesson, q.question, [...q.options].sort(), normalized]);
 }
 
+// Import permits one key per prompt, while history may retain different
+// answer keys for the same prompt. Keep the export boundary in sync.
+function promptKey(q) {
+  return JSON.stringify([q.lesson, q.question, [...q.options].sort()]);
+}
+
 function validateBank(items) {
   if (!Array.isArray(items) || !items.length) throw new Error('题库为空');
   if (items.length > MAX_QUESTIONS) throw new Error('每组最多 600 题');
@@ -682,7 +711,7 @@ function validateBank(items) {
   return items.map((item, index) => {
     try {
       const q = parseItem(item);
-      const key = JSON.stringify([q.lesson, q.question, [...q.options].sort()]);
+      const key = promptKey(q);
       if (seen.has(key)) throw new Error('和第 ' + seen.get(key) + ' 题重复，请保留一份');
       seen.set(key, index + 1);
       return q;
@@ -750,6 +779,135 @@ function answerText(q) {
   return q.options.length ? [...q.answer].map(c => c + '. ' + q.options[LETTERS.indexOf(c)]).join('、') : q.answer;
 }
 
+// lib/parts
+// Keep each standalone JSON bank within the input budget even if a shell
+// appends CRLF and a UTF-8 BOM. Count encoded, escaped text, not characters.
+const PART_LIMIT = BANK_LIMIT - 5;
+function exerciseParts(questions) {
+  if (!Array.isArray(questions) || questions.length > 3000) throw Error('每次最多整理 3000 道练习');
+  const encoder = new TextEncoder();
+  const start = '{"questions":[', end = ']}';
+  const fixed = start.length + end.length;
+  const parts = [], seen = new Set();
+  let first = 1, bytes = fixed, rows = [];
+  function finish(reason) {
+    if (!rows.length) return;
+    const last = first + rows.length - 1;
+    parts.push({first,last,bytes,reason,json:start+rows.join(',')+end});
+    first = last + 1;
+    bytes = fixed;
+    seen.clear();
+    rows = [];
+  }
+  for (const q of questions) {
+    const key = promptKey(q);
+    const row = JSON.stringify(sourceQuestion(q));
+    const size = encoder.encode(row).byteLength;
+    if (fixed + size > PART_LIMIT) throw Error('有单道题超过文件大小上限');
+    if (seen.has(key)) finish('duplicate');
+    else if (rows.length === MAX_QUESTIONS) finish('count');
+    else if (bytes + 1 + size > PART_LIMIT) finish('size');
+    bytes += size + Number(rows.length > 0);
+    rows.push(row);
+    seen.add(key);
+  }
+  finish('end');
+  return parts;
+}
+
+function partFile(index,total) {
+  if (!Number.isInteger(total) || total < 1 || total > 3000 ||
+      !Number.isInteger(index) || index < 0 || index >= total) throw Error('分卷编号无效');
+  const width = Math.max(2,String(total).length);
+  return 'part-'+String(index+1).padStart(width,'0')+'-of-'+String(total).padStart(width,'0')+'.json';
+}
+
+function renderReviewParts(questions,part) {
+  const parts = exerciseParts(questions);
+  if (part === 'list') {
+    const list = parts.map(({first,last,bytes},i)=>({number:i+1,first,last,bytes,file:partFile(i,parts.length)}));
+    return JSON.stringify({questions:questions.length,parts:list},null,2);
+  }
+  if (part === undefined) {
+    if (!parts.length) return '{"questions":[]}';
+    if (parts.length > 1) throw Error('错题需分为 '+parts.length+' 份。先用 --part list 查看范围，再分别加 --part 1 至 --part '+parts.length+' 导出');
+    return parts[0].json;
+  }
+  if (typeof part !== 'string' || !/^[1-9]\d{0,3}$/u.test(part) || Number(part) > parts.length) {
+    throw Error(parts.length ? '请用 --part list 查看分卷，或填写 1 至 '+parts.length+' 的分卷编号' : '本次没有错题，无可导出的分卷');
+  }
+  return parts[Number(part)-1].json;
+}
+
+// lib/zip
+// ZIP32, STORE only. No imported names enter the archive. The app generates
+// numbered JSON paths; the build passes its fixed distribution file list.
+const zipCrcTable = Uint32Array.from({length:256},(_,i)=>{
+  let crc=i;
+  for(let bit=0;bit<8;bit++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  return crc;
+});
+function zipCrc(bytes) {
+  let crc=0xffffffff;
+  for(const byte of bytes) crc=(crc>>>8)^zipCrcTable[(crc^byte)&255];
+  return (crc^0xffffffff)>>>0;
+}
+
+function storedZip(files) {
+  if (!(files instanceof Map) || files.size<1 || files.size>3000) throw Error('Bad archive size');
+  const encoder=new TextEncoder(), entries=[], paths=new Set();
+  let total=22;
+  for(const key of Array.from(files.keys()).sort()) {
+    const segments=key.split('/');
+    if(key.length>190 || segments[0]!=='studyloop' || segments.length<2 ||
+      segments.some(p=>!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/u.test(p) || p.endsWith('.')) ||
+      paths.has(key.toLowerCase())) throw Error('Unexpected path in distribution');
+    paths.add(key.toLowerCase());
+    const name=encoder.encode(key);
+    const value=files.get(key);
+    const data=typeof value==='string'?encoder.encode(value):value;
+    if (!(data instanceof Uint8Array)) throw Error('Expected bytes or text');
+    total+=30+46+name.length*2+data.length;
+    if (total>16*1024*1024) throw Error('Oversized ZIP');
+    entries.push({name,data});
+  }
+  const buffer=new Uint8Array(total);
+  const view=new DataView(buffer.buffer);
+  const u16=(at,n)=>view.setUint16(at,n,true);
+  const u32=(at,n)=>view.setUint32(at,n,true);
+  let offset=0;
+  for(const item of entries) {
+    const {name,data}=item;
+    item.offset=offset;
+    u32(offset,0x04034b50);
+    u16(offset+4,20);
+    u16(offset+6,0x0800);
+    u16(offset+12,0x5c21); // fixed date for reproducible archives
+    u32(offset+14,zipCrc(data));
+    u32(offset+18,data.length);
+    u32(offset+22,data.length);
+    u16(offset+26,name.length);
+    buffer.set(name,offset+30);
+    buffer.set(data,offset+30+name.length);
+    offset+=30+name.length+data.length;
+  }
+  const index=offset;
+  for(const {name,offset:source} of entries) {
+    u32(offset,0x02014b50);
+    u16(offset+4,20);
+    buffer.set(buffer.subarray(source+4,source+30),offset+6);
+    u32(offset+42,source);
+    buffer.set(name,offset+46);
+    offset+=46+name.length;
+  }
+  u32(offset,0x06054b50);
+  u16(offset+8,files.size);
+  u16(offset+10,files.size);
+  u32(offset+12,offset-index);
+  u32(offset+16,index);
+  return buffer;
+}
+
 // lib/session
 function isPending(record) {
   return record.tries > record.hits && record.streak < 2;
@@ -785,6 +943,7 @@ function respond(session, value, mode = 'manual') {
     pick = Array.isArray(value) ? value.slice().sort().join('') : String(value ?? '').trim();
     if (!pick) throw new Error(q.options.length ? '请先选择答案' : '请先写下答案');
     if (pick.length > 260) throw new Error('答案太长，请缩短到 260 个字符以内');
+    if (!pick.isWellFormed()) throw new Error('答案含无效字符，请重新输入');
     if (q.options.length && ([...pick].some(k => !LETTERS.slice(0, q.options.length).includes(k)) ||
         (q.kind === 'single' && pick.length !== 1) || new Set(pick).size !== pick.length)) {
       throw new Error('请重新选择有效选项');
@@ -818,6 +977,7 @@ function saveResponse(records, response, now = Date.now(), lookup = null) {
   const key = identity(q);
   let rec = lookup ? lookup.get(key) : records.find(row => identity(row.q) === key);
   if (rec?.token === token) return false;
+  if (rec && !Number.isSafeInteger(rec.tries+1)) throw new Error('这道题的作答次数已达上限，原记录已保留');
   if (!rec) {
     if (records.length >= 3000) throw new Error('记录已达 3000 题，请先备份并整理历史');
     rec = { q, firstHit: correct, hits: 0, tries: 0, streak: 0, lastWrong: '' };
@@ -909,10 +1069,13 @@ function evaluateBank(questions, responses=null) {
   return {mode:responses?'grade':'demo',summary,rows};
 }
 
-function reviewBank(questions, report) {
+function reviewQuestions(questions, report) {
   if (report.mode!=='grade') throw new Error('整理错题需要提供作答文件');
-  const items = questions.filter((_,i)=>report.rows[i].status==='wrong').map(sourceQuestion);
-  return { questions:items };
+  return questions.filter((_,i)=>report.rows[i].status==='wrong');
+}
+
+function reviewBank(questions, report) {
+  return { questions:reviewQuestions(questions,report).map(sourceQuestion) };
 }
 
 function plain(value) {
@@ -1024,7 +1187,12 @@ const finite = value => Number.isFinite(value) && value >= 0;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const string = (value,max) => typeof value === 'string' && value.length <= max && value.isWellFormed();
 const items = (input,max) => { requireValid(Array.isArray(input) && input.length <= max); return input; };
-const validateItem = q => validateBank([q?.solved === true ? sourceQuestion(q) : q])[0];
+function storedQuestion(q) {
+  if (q?.solved !== true) return q;
+  requireValid(Array.isArray(q.options) && typeof q.question==='string');
+  return sourceQuestion(q);
+}
+const validateItem = q => validateBank([storedQuestion(q)])[0];
 
 function readState(raw) {
   if (typeof raw !== 'string' || raw.length > MAX_STATE) throw new Error('备份过大，请使用本应用导出的 JSON 文件');
@@ -1050,7 +1218,7 @@ function readState(raw) {
   for (const bank of items(data.banks,20)) {
     requireValid(bank && string(bank.id,80) && /^b-[a-z0-9-]+$/u.test(bank.id) && !bankIds.has(bank.id) &&
       string(bank.name,100) && bank.name.trim());
-    const questions = validateBank(items(bank.questions,600).map(q => q?.solved === true ? sourceQuestion(q) : q));
+    const questions = validateBank(items(bank.questions,600).map(storedQuestion));
     state.banks.push({id:bank.id, name:bank.name, questions});
     bankIds.add(bank.id);
   }
@@ -1100,6 +1268,7 @@ function createStore(storage, lock = job => job()) {
       const draft = structuredClone(state);
       if (edit(draft) === false) return false;
       draft.rev = state.rev + 1;
+      if (!Number.isSafeInteger(draft.rev)) throw Error('记录版本已达上限，请先下载备份。原记录已保留');
       const next = JSON.stringify(draft);
       if (next.length > MAX_STATE) throw new Error('本机记录已接近上限，原记录已保留。请备份后整理题库');
       if (storage.getItem(STORAGE_KEY) !== raw) throw new Error('记录刚在其他页面更新，请重试');
@@ -1111,6 +1280,133 @@ function createStore(storage, lock = job => job()) {
     });
   }
   return { get: () => state, refresh, change };
+}
+
+// lib/recovery
+function recoveryCounts(s) {
+  return {media:s.media.length,marks:Object.keys(s.marks).length,banks:s.banks.length,records:s.records.length};
+}
+
+async function readBackupFile(file) {
+  if (!Number.isSafeInteger(file?.size) || file.size<=0 || file.size>MAX_STATE*3) {
+    throw Error('备份为空或过大，请选择 StudyLoop 导出的 JSON');
+  }
+  const bytes=await file.arrayBuffer();
+  if (bytes.byteLength!==file.size) throw Error('文件读取不完整，请重新选择');
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
+  catch { throw Error('备份文件需要 UTF-8 编码'); }
+}
+
+// Compare the exact state the user reviewed, not just the revision counter.
+// Another tab can clear storage and subsequently reach the same revision.
+function recoveryPlan(live,raw) {
+  const source=readState(raw);
+  const original=JSON.stringify(live);
+  const local=readState(original);
+  const extra={media:[],marks:{},banks:[],records:[]};
+  const mismatched=new Set();
+  const byId=new Map(local.media.map(m=>[m.id,m]));
+  for (const media of source.media) {
+    const hit=byId.get(media.id);
+    if (!hit) extra.media.push(media);
+    else if (hit.name!==media.name || hit.size!==media.size || hit.modified!==media.modified) {
+      mismatched.add(media.id);
+    }
+  }
+  for (const [id,mark] of Object.entries(source.marks)) {
+    if (!mismatched.has(id) && !Object.hasOwn(local.marks,id)) extra.marks[id]=mark;
+  }
+
+  const nameKey=name=>name.trim().normalize('NFC');
+  const byBankId=new Map(local.banks.map(b=>[b.id,b]));
+  const byName=new Map(local.banks.map(b=>[nameKey(b.name),b]));
+  const conflicts=[];
+  for (const bank of source.banks) {
+    const key=nameKey(bank.name);
+    const idHit=byBankId.get(bank.id), nameHit=byName.get(key);
+    if (idHit || nameHit) {
+      const hit=idHit || nameHit;
+      if ((idHit && nameHit && idHit!==nameHit) || key!==nameKey(hit.name) ||
+          JSON.stringify(hit.questions)!==JSON.stringify(bank.questions)) conflicts.push(bank.name);
+      continue;
+    }
+    extra.banks.push(bank);
+    byBankId.set(bank.id,bank);
+    byName.set(key,bank);
+  }
+  const seen=new Set(local.records.map(r=>identity(r.q)));
+  for (const rec of source.records) {
+    if (!seen.has(identity(rec.q))) extra.records.push(rec);
+  }
+  const counts={local:recoveryCounts(local),backup:recoveryCounts(source),add:recoveryCounts(extra)};
+  const version=local.rev+1;
+  function checkDraft(draft) {
+    if (JSON.stringify(draft)!==original) throw Error('预览后本机记录已更新。请重新选择备份，再核对一次。');
+  }
+  function fits(candidate) {
+    if (!Number.isSafeInteger(version)) return '当前版本计数过大，请先下载本机备份';
+    if (JSON.stringify({...candidate,rev:version}).length>MAX_STATE) return '超出本机记录大小限制';
+    return '';
+  }
+  const replacementProblem=fits(source);
+  function select(selected) {
+    // Omitted or malformed fields must never turn on an unselected category.
+    const media=selected?.media===true, banks=selected?.banks===true, records=selected?.records===true;
+    const additions={
+      media:media?extra.media:[],marks:media?extra.marks:{},
+      banks:banks?extra.banks:[],records:records?extra.records:[]
+    };
+    const add=recoveryCounts(additions);
+    const next={...local,media:[...local.media,...additions.media],marks:{...local.marks,...additions.marks},
+      banks:[...local.banks,...additions.banks],records:[...local.records,...additions.records]};
+    let problem='';
+    if (!Object.values(add).some(n=>n>0)) problem='所选内容没有可补入的新记录';
+    else if (next.media.length>MAX_MEDIA) problem='合计超过 200 个媒体引用';
+    else if (next.banks.length>20) problem='合计超过 20 个自建题库';
+    else if (next.records.length>3000) problem='合计超过 3000 道已练习题目';
+    else problem=fits(next);
+    return {add,problem,apply(draft) {
+      checkDraft(draft);
+      if (problem) throw Error(problem);
+      // Preserve the current course, playback rules, active bank and every
+      // existing record. Nothing is written until the store commits the draft.
+      const patch=structuredClone(additions);
+      draft.media.push(...patch.media);
+      Object.assign(draft.marks,patch.marks);
+      draft.banks.push(...patch.banks);
+      draft.records.push(...patch.records);
+      return true;
+    }};
+  }
+  function replace(draft) {
+    checkDraft(draft);
+    if (replacementProblem) throw Error(replacementProblem);
+    Object.assign(draft,structuredClone(source),{rev:local.rev});
+    return true;
+  }
+  return {counts,conflicts,blockedMedia:mismatched.size,select,replace,replacementProblem};
+}
+
+// Only aggregate numbers and a fixed capacity message can leave the CLI.
+// Do not print filenames, bank titles, timestamps, prompts or answers.
+function compareBackups(current,backup,format='text') {
+  if(!['text','json'].includes(format)) throw Error('比较备份只支持 text 或 json');
+  let plan;
+  try {
+    plan=recoveryPlan(readState(current),backup);
+  } catch {
+    throw Error('请使用两份完整、有效的 StudyLoop 备份');
+  }
+  const all=plan.select({media:true,banks:true,records:true});
+  const result={counts:plan.counts,bankConflicts:plan.conflicts.length,mediaConflicts:plan.blockedMedia,
+    canAddAll:!all.problem,notice:all.problem};
+  if (format==='json') return JSON.stringify(result,null,2);
+  const fields=[['media','媒体引用'],['marks','课程断点'],['banks','自建题库'],['records','已练题目']];
+  const lines=['只读比较 · 将第二份补入第一份','项目\t第一份\t第二份\t可新增'];
+  for(const [key,label] of fields) lines.push([label,plan.counts.local[key],plan.counts.backup[key],all.add[key]].join('\t'));
+  lines.push('跳过的冲突项为 '+result.bankConflicts+' 个题库、'+result.mediaConflicts+' 个媒体引用。');
+  lines.push((all.problem || '全部所选内容在应用的容量限制内')+'。未改动文件。');
+  return lines.join('\n');
 }
 
 // lib/captions
@@ -1827,6 +2123,158 @@ function createPlayer({progress, ended, chooseFiles, onPlay, onTime=()=>{}, onRe
     speed: value=>{rate = value; if (video) video.playbackRate = value;} };
 }
 
+// app/recovery-view
+function sampleRecovery() {
+  const current=blankState(), old=blankState();
+  const mixed=validateBank(['10 + 2','20 ÷ 4','9 - 3']);
+  current.banks.push({id:'b-home',name:'周一练习',questions:mixed.slice(0,1)});
+  old.banks.push({id:'b-other',name:'周一练习',questions:mixed.slice(0,2)},
+    {id:'b-second',name:'周二练习',questions:mixed.slice(2)});
+  recordBatch(current.records,mixed.slice(0,1),['12'],'a',1);
+  recordBatch(old.records,mixed,['11','5','8'],'b',2);
+  recordPosition(current,'s1',8,24);
+  recordPosition(old,'s1',4,24);
+  recordPosition(old,'s2',5,24);
+  return {current,old};
+}
+
+function previewRecovery(raw,{db,show,close,backup,onMerge,onRestore,temporary,notice,example,openData}) {
+  const before=example || db.get();
+  const plan=recoveryPlan(before,raw);
+  const {counts,conflicts,blockedMedia}=plan;
+  const choices={media:true,banks:true,records:true};
+  const hasMedia=Boolean(counts.local.media || counts.backup.media);
+  const keys=hasMedia?['media','marks','banks','records']:['marks','banks','records'];
+  const names={media:'媒体引用',marks:'课程断点',banks:'自建题库',records:'练习记录'};
+  const sizeText=values=>keys.map(k=>values[k]+' '+({media:'个媒体引用',marks:'个断点',banks:'个题库',records:'道题'}[k])).join(' · ');
+  function saveFirst() { return btn('下载当前备份',backup,'link','down'); }
+  function problem(error) {
+    const alert=node('p','warning',error.message || '未写入。请重新打开学习数据。');
+    alert.setAttribute('role','alert');
+    return alert;
+  }
+  async function commit(button,edit,after,message,box) {
+    if (button.disabled) return;
+    if (example) {
+      const draft=structuredClone(example);
+      edit(draft);
+      const marks=Object.keys(draft.marks).length;
+      const summary='共有 '+marks+' 个断点、'+draft.banks.length+' 个题库、'+draft.records.length+' 道已练题。';
+      show('试算结果',
+        node('p','info-box',summary+'试算只用了示例数据。'),
+        node('h3','','哪些内容保留了下来？'),
+        node('p','small','第一讲仍从第 '+draft.marks.s1.position+' 秒继续。同名的「周一练习」保留本机的 1 题。第一道口算仍然只记 1 次作答。'),
+        node('p','small','这两份示例没有写入你的学习记录。'),
+        group('action-row',btn('换个选法',preview,'button primary'),btn('关闭示例',close)),
+        group('action-row',btn('打开我的学习数据',openData,'link')));
+      return;
+    }
+    const panel=button.closest('dialog');
+    const controls=Array.from(panel.querySelectorAll('button:not(:disabled),input:not(:disabled)'));
+    for (const el of controls) el.disabled=true;
+    box.replaceChildren();
+    try {
+      const saved=await db.change(draft=>{
+        if (!panel.open || !button.isConnected) return false;
+        return edit(draft);
+      });
+      if (!saved) return;
+    } catch (e) {
+      box.replaceChildren(problem(e));
+      return;
+    } finally {
+      for (const el of controls) el.disabled=false;
+    }
+    if (button.isConnected) close();
+    after(before);
+    notice(message);
+  }
+  function confirmReplace() {
+    const box=group('');
+    const run=btn('确认替换全部',()=>commit(run,plan.replace,onRestore,'已替换学习数据',box),'button danger');
+    show('替换全部学习数据',
+      node('p','warning','包括上一步没有勾选的项目。本机独有的内容会被移除，当前练习将结束。音视频和字幕需要重新选择。'),
+      node('h3','','当前数据'),node('p','small',sizeText(counts.local)),
+      node('h3','','替换后'),node('p','small',sizeText(counts.backup)),
+      node('p','small','课程选择和播放设置也会使用备份中的值。'),
+      group('action-row',saveFirst()),box,
+      group('action-row',btn('返回预览',preview),run));
+  }
+  function preview() {
+    const table=node('table','restore-table');
+    const head=table.createTHead().insertRow();
+    for(const label of ['补入内容','本机','备份','新增']) {
+      const th=node('th','',label);
+      th.scope='col';
+      head.append(th);
+    }
+    const body=table.createTBody();
+    const cells={};
+    for(const key of keys) {
+      const row=body.insertRow();
+      const name=node('th');
+      name.scope='row';
+      if(key==='marks' && hasMedia) name.append(node('span','sub-mark',names[key]));
+      else {
+        const category=key==='marks'?'media':key;
+        const pick=node('input');
+        pick.type='checkbox';
+        pick.setAttribute('aria-label',key==='media'?'媒体引用和课程断点':names[key]);
+        pick.disabled=category==='media'?!(counts.add.media+counts.add.marks):!counts.add[category];
+        pick.checked=choices[category]=!pick.disabled && choices[category];
+        pick.onchange=()=>{choices[category]=pick.checked;paint()};
+        const label=node('label');
+        label.append(pick,names[key]);
+        name.append(label);
+      }
+      cells[key]=node('td');
+      row.append(name,node('td','',counts.local[key]),node('td','',counts.backup[key]),cells[key]);
+    }
+    const feedback=group('');
+    const state=node('p','small');
+    state.setAttribute('role','status');
+    let selection;
+    const add=btn(example?'试算补入':'确认补入',()=>commit(add,selection.apply,onMerge,
+      '已补入所选记录，原有进度和设置已保留',feedback),'button primary','plus');
+    function paint() {
+      selection=plan.select(choices);
+      for (const key of keys) {
+        cells[key].textContent=selection.add[key]?'+'+selection.add[key]:'0';
+        cells[key].className=selection.add[key]?'will-add':'';
+      }
+      add.disabled=Boolean(selection.problem);
+      state.textContent=selection.problem?
+        selection.problem+'。未写入数据。':(hasMedia?'媒体引用与断点一起选择，新媒体需重新关联原文件。':'')+
+        '练习记录按题计数，含对应原题。单独补入也能重练错题。';
+      state.className=selection.problem?'warning':'small';
+      feedback.replaceChildren();
+    }
+    paint();
+    const conflictsBox=group('restore-notes');
+    if(conflicts.length) {
+      const list=node('details');
+      list.append(node('summary','',conflicts.length+' 个题库同名或同编号，内容不同，补入时将跳过'));
+      for(const name of conflicts) list.append(node('p','small',name));
+      conflictsBox.append(list);
+    }
+    if(blockedMedia) conflictsBox.append(node('p','warning',blockedMedia+' 个媒体编号相同但文件信息不同，补入时会连同对应断点一起跳过。'));
+    if(temporary) conflictsBox.append(node('p','warning','当前仅临时保存。操作后请在关闭页面前重新下载备份。'));
+    const footer=[];
+    if(!example) {
+      const replace=btn('改用整份备份替换…',confirmReplace,'link replace-link');
+      replace.disabled=Boolean(plan.replacementProblem);
+      const foot=group('recovery-secondary',saveFirst(),replace);
+      if(plan.replacementProblem) foot.append(node('p','small',plan.replacementProblem+'，不能整份替换。'));
+      footer.push(foot);
+    }
+    show(example?'恢复预览 · 示例':'恢复预览',
+      node('p','small',example?'用两份虚构记录试算。两边都做过第一道口算，都有「周一练习」。试着只勾选练习记录，看看会多几道题。':
+        '只补入勾选的新内容。已有断点、同一道题的作答次数和当前设置都保留本机值。'),
+      table,conflictsBox,state,feedback,group('action-row',add,btn(example?'关闭示例':'取消',close)),...footer);
+  }
+  preview();
+}
+
 // app/tools
 function notifyUser(message) {
   const box = byId('toast');
@@ -1856,8 +2304,37 @@ function saveJSON(name,value) {
   downloadFile(name + '.json',JSON.stringify(value),'application/json;charset=utf-8');
 }
 
-function exportExercises(questions) {
-  saveJSON('studyloop-exercises-' + shortDate(), {questions:questions.map(sourceQuestion)});
+function exportExercises(questions,showParts) {
+  const parts = exerciseParts(questions);
+  const base = 'studyloop-exercises-'+shortDate();
+  if (!parts.length) return notifyUser('没有可导出的题目');
+  if (parts.length===1) return downloadFile(base+'.json',parts[0].json,'application/json;charset=utf-8');
+  const archive = ()=>downloadFile(base+'.zip',
+    storedZip(new Map(parts.map((p,i)=>['studyloop/'+partFile(i,parts.length),p.json]))),'application/zip');
+  if (!showParts) return archive();
+  const reasons = new Set(parts.map(p=>p.reason));
+  const why = [];
+  if (reasons.has('duplicate')) why.push('同一课程中题干和选项相同的题已分开，保留了各自的答案。');
+  if (reasons.has('size')) why.push('已按文件大小分开，每份 JSON 不超过 1 MiB。');
+  if (reasons.has('count')) why.push('每份最多 600 题。');
+  const pick = node('select');
+  selectList(pick,parts.map(({first,last},i)=>[i,'第 '+(i+1)+' 份 · '+(first===last?'第 '+first+' 题':'第 '+first+'–'+last+' 题')]),0);
+  const detail = node('p','small');
+  detail.setAttribute('role','status');
+  pick.onchange = ()=>{
+    const {first,last,bytes} = parts[Number(pick.value)];
+    detail.textContent = (last-first+1)+' 题 · '+bytes.toLocaleString('zh-CN')+' 字节';
+  };
+  pick.onchange();
+  const save = btn('下载所选 JSON',()=>{
+    const i=Number(pick.value);
+    downloadFile(base+'-'+partFile(i,parts.length),parts[i].json,'application/json;charset=utf-8');
+  },'button outline compact','down');
+  showParts(group('export-parts',
+    node('h3','',questions.length+' 题分为 '+parts.length+' 份'),
+    node('p','small',why.join('')+'文件含答案和解析。解压后，在「导入题库」逐份选择 JSON。'),
+    group('action-row',btn('下载全部 ZIP',archive,'button primary','down')),
+    fieldFor('也可以只取其中一份',pick,'exercisePart'),detail,group('action-row',save)));
 }
 
 function template() {
@@ -1865,7 +2342,7 @@ function template() {
     'button outline compact','down');
 }
 
-function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
+function createDialogs({db, onImport, onRestore, onMerge, pause, temporary, onBatch}) {
   const dialog = byId('popup'), body = byId('dialogBody');
   function close() { if (dialog.open) dialog.close(); }
   function show(title,...parts) {
@@ -1889,6 +2366,9 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
     },'button danger');
     show(title,node('p','',message),report,
       group('action-row',btn('取消',close),proceed));
+  }
+  function exportBank(questions) {
+    exportExercises(questions,box=>show('分卷导出',box));
   }
   function importBank() {
     const title = node('input');
@@ -1998,7 +2478,7 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
       report.hidden=true;
       const result = evaluateBank(bank.questions,responses);
       const batchId = newId();
-      const wrong = bank.questions.filter((_,i)=>result.rows[i].status==='wrong');
+      const wrong = reviewQuestions(bank.questions,result);
       const output = node('p','info-box');
       const s = result.summary;
       output.textContent = '答对 '+s.correct+' 题，答错 '+s.wrong+' 题，跳过 '+s.skipped+' 题。当前为预览，还没有写入学习记录。';
@@ -2020,7 +2500,11 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
       apply.disabled=!s.attempted;
       const downloads = group('action-row',btn('下载批改报告',()=>downloadFile('studyloop-report-'+shortDate()+'.md',
         renderReport(result,'md'),'text/markdown;charset=utf-8'),'button outline compact','down'));
-      if (wrong.length) downloads.append(btn('导出错题',()=>exportExercises(wrong),'button outline compact','book'));
+      const parts = group('export-host');
+      if (wrong.length) downloads.append(btn('导出错题',()=>exportExercises(wrong,box=>{
+        parts.replaceChildren(box);
+        box.querySelector('button').focus();
+      }),'button outline compact','book'));
       const edit = btn('修改作答',()=>{ if (!apply.disabled || !s.attempted) enter(); },'link');
       for (const row of result.rows) {
         const item = node('details');
@@ -2032,11 +2516,15 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
         if (row.explanation) item.append(node('p','small',row.explanation));
         list.append(item);
       }
-      show('批改预览',node('h3','',bank.name),output,group('action-row',apply,edit),feedback,downloads,list);
+      show('批改预览',node('h3','',bank.name),output,group('action-row',apply,edit),feedback,downloads,parts,list);
     }
     enter();
   }
   function backup() { saveJSON('studyloop-backup-' + shortDate(),db.get()); }
+  function tryRecovery() {
+    const {current,old}=sampleRecovery();
+    previewRecovery(JSON.stringify(old),{example:current,show,close,openData:data});
+  }
   function data() {
     const state = db.get();
     const pick = node('input');
@@ -2049,36 +2537,32 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
       pick.value = '';
       pick.disabled = true;
       try {
-        if (file.size > MAX_STATE * 3) throw new Error('备份过大');
-        const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        const raw=await readBackupFile(file);
         if (!dialog.open || !pick.isConnected) return;
-        replace(readState(raw));
+        previewRecovery(raw,{db,show,close,backup,onMerge,onRestore,temporary,notice:notifyUser});
       } catch(error) { showProblem(report,error); }
       finally { pick.disabled = false; }
     };
-    function replace(snapshot) {
-      const now = db.get().rev;
-      const incoming = snapshot || blankState();
-      const info = snapshot ? '备份有 ' + incoming.banks.length + ' 个自建题库、' +
-        incoming.records.length + ' 道已作答题和 ' + incoming.media.length + ' 个媒体引用。恢复将替换当前记录，音视频需重新关联。' :
-        '当前页面的课程进度、自建题库、错题记录和设置都会清空。电脑上的文件仍会保留。';
-      confirm(snapshot?'恢复学习数据':'清空本页数据',info + ' 建议先下载一份备份。',
-        snapshot?'确认替换':'确认清空',async()=>{
+    function clearData() {
+      const now = JSON.stringify(db.get());
+      confirm('清空本页数据','当前页面的课程进度、自建题库、错题记录和设置都会清空。电脑上的文件仍会保留。建议先下载一份备份。',
+        '确认清空',async()=>{
           await db.change(draft=>{
-            if (draft.rev !== now) throw new Error('数据已更新，请重新打开学习数据再操作');
-            Object.assign(draft,incoming);
+            if (JSON.stringify(draft) !== now) throw new Error('数据已更新，请重新打开学习数据再操作');
+            Object.assign(draft,blankState());
           });
           onRestore();
-          notifyUser(snapshot?'已恢复学习数据':'本页数据已清空');
+          notifyUser('本页数据已清空');
         });
     }
     show('学习数据',
       node('p','',state.media.length + ' 个媒体引用 · ' + state.banks.length + ' 个自建题库 · 已练 ' + state.records.length + ' 题'),
       node('p','small', (temporary?'当前仅临时保存，关闭页面前请导出。':'每个浏览器和页面地址的存储空间可能不同。') +
         ' 备份包含文件名、进度、题库及作答记录，不含音视频内容。请妥善保管。'),
-      group('action-row',btn('下载备份',backup,'button primary','down')),
+      group('action-row',btn('下载备份',backup,'button primary','down'),btn('试算两份示例',tryRecovery,'link')),
       fieldFor('从 StudyLoop 备份恢复',pick,'restoreFile'), report,
-      group('action-row',btn('清空本页数据',()=>replace(null),'button danger compact','trash')));
+      node('p','small','先看恢复预览，可以只补入本机缺少的内容。整份替换需要单独确认。'),
+      group('action-row',btn('清空本页数据',clearData,'button danger compact','trash')));
   }
   function help() {
     const repo = node('a','link','项目源码');
@@ -2101,12 +2585,12 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
       node('h3','','整组批改'),
       node('p','small','点题库旁的「批量批改」，按顺序每行填一个作答，跳过请留空行。可以先查看批改报告、单独导出错题。点「计入我的练习」后才会更新作答记录。'),
       node('h3','','存储和隐私'),
-      node('p','small','记录写在本机浏览器里。清理网站数据、切换设备或移动离线页面前，先导出备份。请只使用自己有权使用的课程和练习。'),
+      node('p','small','记录写在本机浏览器里。清理网站数据、切换设备或移动离线页面前，先导出备份。恢复时可只补入缺少的课程、题库或练习记录。整份替换会覆盖本机记录。请只使用自己有权使用的课程和练习。'),
       group('action-row',template(),repo));
   }
   byId('dataBtn').onclick = data;
   byId('helpBtn').onclick = help;
-  return {confirm,importBank,batch,close};
+  return {confirm,importBank,batch,exportBank,tryRecovery,close};
 }
 
 // app/practice
@@ -2207,7 +2691,7 @@ function createPractice({db,dialogs,navigate,view,onStats,continueCourse}) {
               onStats();
               home();
             }),'trash');
-          actions.append(iconButton('导出题库 ' + bank.name,()=>exportExercises(bank.questions),'down'),remove);
+          actions.append(iconButton('导出题库 ' + bank.name,()=>dialogs.exportBank(bank.questions),'down'),remove);
         }
         list.append(group('bank-row',open,actions));
       }
@@ -2428,12 +2912,7 @@ function createPractice({db,dialogs,navigate,view,onStats,continueCourse}) {
     const start = btn(list.length>60?'练前 60 题':'开始重练',()=>request(batch,'错题重练'),'button primary','loop');
     start.disabled = !batch.length;
     const tools = group('between review-actions',filters);
-    if (list.length) {
-      for (let from=0;from<list.length;from+=600) {
-        const label = list.length<=600?'导出本组题目':'导出第 '+(from+1)+'–'+Math.min(from+600,list.length)+' 题';
-        tools.append(btn(label,()=>exportExercises(list.slice(from,from+600).map(r=>r.q)),'link'));
-      }
-    }
+    if (list.length) tools.append(btn('导出本组题目',()=>dialogs.exportBank(list.map(r=>r.q)),'link'));
     const rows = group('review-list');
     if (!list.length) rows.append(group('panel empty',ico('book'),
       node('h2','',archive?'还没有已掌握的错题':'暂时没有待复习的题目'),
@@ -2463,7 +2942,7 @@ function createPractice({db,dialogs,navigate,view,onStats,continueCourse}) {
       if (byId('remaining')) byId('remaining').textContent = '已暂停';
     }
   });
-  return { request, reset, suspend, busy:()=>saving,
+  return { request, reset, suspend, busy:()=>saving, atHome:()=>!round && !saving,
     render:section=>{ if (section==='practice') present(); if (section==='review') review(); } };
 }
 
@@ -2779,6 +3258,12 @@ function startApp() {
       navigate('practice');
       notifyUser('已导入「' + bank.name + '」，共 ' + bank.questions.length + ' 题');
     },
+    onMerge:before=>{
+      if (!before.marks[id] && db.get().marks[id]) openLesson();
+      else renderQueue();
+      onStats();
+      if (page==='practice' || page==='review') practice.render(page);
+    },
     onRestore:()=>{
       imports.revoke();
       sources.clear();
@@ -2789,6 +3274,7 @@ function startApp() {
       id = db.get().current[shelf];
       byId('storageWarning').hidden = !temporary;
       openLesson();
+      onStats();
       navigate('learn');
     }
   });
@@ -2827,6 +3313,11 @@ function startApp() {
   }
   function route() {
     const key = location.hash.slice(1);
+    if (key==='recover') {
+      navigate('learn');
+      if (page==='learn') dialogs.tryRecovery();
+      return;
+    }
     if (key==='math') return practice.request(builtInBanks[1].questions,builtInBanks[1].name,true);
     if (key==='listen') {
       navigate('learn');
@@ -3079,7 +3570,7 @@ function startApp() {
       renderQueue();
       onStats();
       player.speed(db.get().settings.rate);
-      if (page==='review') practice.render(page);
+      if (page==='review' || (page==='practice' && practice.atHome())) practice.render(page);
     } catch(error) { warn(error); }
   });
   window.addEventListener('pagehide',()=>player.flush());
