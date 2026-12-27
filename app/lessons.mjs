@@ -18,6 +18,12 @@ export const lessons = [
   ]}
 ];
 
+export const lessonTerms = {
+  s1:['磁盘','大小写','Setup.md'],
+  s2:['两份文件','冒号','确认'],
+  s3:['小写','目标文件夹','设备保留名']
+};
+
 const sample = [
   {question:'把 Guide.md 和 guide.md 放进不区分大小写的目录时，可能出现什么问题？',options:['扩展名会改变','两个名字指向同一位置','文件自动合并成 PDF'],answer:'B',explanation:'只有字母大小写不同，目录可能无法分别保存这两个名字。'},
   {question:'要把两个文件清楚地区分开，哪个改法更合适？',options:['Guide.md 和 Setup.md','Guide.md 和 GUIDE.md','Guide.md 和 guide.md'],answer:'A',explanation:'修改主要文字，在不区分大小写的磁盘上也能区分。'},

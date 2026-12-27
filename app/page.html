@@ -72,6 +72,60 @@
         <button id="lessonQuiz" class="button outline compact"><i data-icon="test"></i>随堂练习</button>
       </div>
       <p id="playNotice" class="warning" role="status" hidden></p>
+      <details id="pairReport" class="pair-report" hidden>
+        <summary id="pairSummary"></summary>
+        <p class="small">批量导入按文件名匹配，忽略扩展名和字母大小写。选中一讲后，可在「逐句复听」里单独选择或更换字幕。</p>
+        <ul id="pairSkipped"></ul>
+      </details>
+      <div id="repeatBar" class="listen-bar" hidden>
+        <div><strong id="repeatStep" role="status"></strong><span id="repeatText"></span></div>
+        <button id="repeatStop" class="button outline compact">退出复听</button>
+      </div>
+      <details id="listening" class="listen panel">
+        <summary>
+          <i data-icon="loop"></i><strong>逐句复听</strong><span id="cueOverview" class="small"></span>
+          <i data-icon="forward"></i>
+        </summary>
+        <div id="cueAttach" class="cue-attach">
+          <button id="cuePick" class="button outline compact"><i data-icon="up"></i>选字幕</button>
+          <input id="cueFile" type="file" accept=".srt,.vtt" hidden>
+          <span class="small" id="cueInfo">可拖入 UTF-8 的 SRT 或 VTT 文件。字幕只在本页暂存。</span>
+          <button class="link" id="cueRemove" hidden>移除字幕</button>
+        </div>
+        <p id="cueWarning" class="warning" role="status" hidden></p>
+        <div id="cueReader" hidden>
+          <div class="cue-tools">
+            <input id="cueFind" type="search" placeholder="搜索本讲字幕" maxlength="128" aria-label="搜索本讲字幕" autocomplete="off">
+            <select id="cueTimes" aria-label="每句播放次数">
+              <option value="1">听 1 遍</option><option value="2">听 2 遍</option>
+              <option value="3" selected>听 3 遍</option><option value="5">听 5 遍</option>
+            </select>
+          </div>
+          <div class="cue-utils">
+            <span class="small" id="cueCount" role="status"></span>
+            <button id="cueCurrent" class="link">当前句</button>
+            <button id="cueSave" class="link">导出摘录</button>
+            <button id="cueMake" aria-controls="cueExercise" aria-expanded="false" class="link">用字幕出题</button>
+          </div>
+          <section id="cueExercise" class="cue-exercise" aria-labelledby="cueFormTitle" hidden>
+            <label for="cueWords" id="cueFormTitle">用原词做选择题</label>
+            <p class="small">从本讲不同的句子里选 2 至 8 个词，每行一个。按原文大小写填写。每个词出一题，取材于整讲字幕。</p>
+            <textarea id="cueWords" rows="3" maxlength="500" placeholder="每行填一个字幕原词" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+            <div class="cue-quiz-actions">
+              <button class="button primary compact" id="cuePractice">开始自测</button>
+              <button class="button outline compact" id="cueBank"><i data-icon="down"></i>下载题库</button>
+            </div>
+            <p id="cueProblem" class="warning" role="status" hidden></p>
+            <p class="small">自测作答会在本机留下题目、相关原句和成绩。下载的题库含答案，适合自己复习。</p>
+          </section>
+          <div id="cueList" class="cue-list"></div>
+          <div class="cue-pages" id="cuePages" hidden>
+            <button class="link" id="cuePrev">上一页</button><span id="cuePage" class="small"></span>
+            <button class="link" id="cueNext">下一页</button>
+          </div>
+          <p class="small" id="cueHelp">点时间或文字可跳转并暂停。点「复听」后听完回到原处，保留学习断点。</p>
+        </div>
+      </details>
     </div>
     <aside class="side">
       <section class="panel queue">
@@ -99,7 +153,7 @@
 </div></footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="popup" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon-btn" id="dismiss" aria-label="关闭"><i data-icon="close"></i></button></div><div id="dialogBody"></div></dialog>
-<input hidden id="mediaPicker" type="file" accept="audio/*,video/*,.mp4,.m4a,.webm,.mov,.mp3,.wav,.ogg,.opus,.flac" multiple>
+<input hidden id="mediaPicker" type="file" accept="audio/*,video/*,.mp4,.m4a,.webm,.mov,.mp3,.wav,.ogg,.opus,.flac,.srt,.vtt" multiple>
 <noscript>请启用 JavaScript。StudyLoop 完全在本地运行。</noscript>
 @@APP@@
 </body>

@@ -6,6 +6,8 @@ import { linkedQuestions, stats } from '../lib/session.mjs';
 import { builtInBanks, lessons } from './lessons.mjs';
 import { createPlayer } from './player.mjs';
 import { createPractice } from './practice.mjs';
+import { createListening } from './listening.mjs';
+import { SUBTITLE_TYPE } from '../lib/transcripts.mjs';
 
 function openStorage() {
   try {
@@ -65,7 +67,12 @@ function startApp() {
     } catch(error) { warn(error); return false; }
   }
   const chooseFiles = ()=>byId('mediaPicker').click();
+  const listening = createListening(()=>player,questions=>{
+    const {track}=context();
+    if (track) practice.request(questions,'原句填空',false,{id,shelf,name:track.name,next:null});
+  });
   const player = createPlayer({
+    onTime:listening.time, onRepeat:listening.repeat,
     progress:(ref,pos,duration,end)=>change(s=>recordPosition(s,ref,pos,duration,end),()=>updateMarks(ref)),
     ended:lessonEnded,
     chooseFiles,
@@ -85,6 +92,7 @@ function startApp() {
     onRestore:()=>{
       imports.revoke();
       sources.clear();
+      listening.clear();
       player.release();
       practice.reset();
       shelf = db.get().current.shelf;
@@ -130,6 +138,11 @@ function startApp() {
   function route() {
     const key = location.hash.slice(1);
     if (key==='math') return practice.request(builtInBanks[1].questions,builtInBanks[1].name,true);
+    if (key==='listen') {
+      navigate('learn');
+      if (page==='learn') listening.show();
+      return;
+    }
     navigate(tabs.has(key)?key:'learn');
   }
   byId('brand').onclick = event=>{ event.preventDefault(); navigate('learn'); };
@@ -222,6 +235,7 @@ function startApp() {
   }
   function openLesson(auto=false) {
     const {track} = context();
+    listening.attach(track);
     player.open(track,sources.get(id),db.get().marks[id],db.get().settings.rate,auto);
     renderQueue();
     updateRules();
@@ -252,6 +266,7 @@ function startApp() {
         if (s.current.local===track.id) s.current.local=s.media[at]?.id || s.media[at-1]?.id || '';
       });
       sources.delete(track.id);
+      listening.remove(track.id);
       if (id===track.id) { id=db.get().current.local; openLesson(); }
       else {renderQueue();updateRules();}
     });
@@ -279,15 +294,24 @@ function startApp() {
     if (shelf!==origin.shelf || id!==origin.id) return notifyUser('队列已切换，可手动选择下一讲');
     if (origin.next && context().next?.id===origin.next) select(shelf,origin.next,true);
   }
-  async function importMedia(fileList) {
-    if (importing || !fileList.length) return;
-    if (fileList.length>MAX_MEDIA) return notifyUser('每次最多导入 200 个音视频文件');
+  async function importMedia(files) {
+    if (importing || !files.length) return;
+    const fileList=files.filter(file=>!SUBTITLE_TYPE.test(file.name));
+    const subtitles=files.filter(file=>SUBTITLE_TYPE.test(file.name));
+    if (subtitles.length>MAX_MEDIA || fileList.length>MAX_MEDIA) return notifyUser('一次最多选 200 个音视频文件和 200 份字幕');
+    if (!fileList.length && subtitles.length===1) return listening.load(subtitles[0]);
+    if (!fileList.length && (!local() || !tracks().length)) return notifyUser('请先在「本地课程」选择一讲，或者同时选择音视频和同名字幕。');
     const active = imports.issue();
     const fresh = new Map(), entries = [];
     importing = true;
     byId('addMedia').disabled = true;
     player.pause();
     try {
+      if (!fileList.length) {
+        const summary=await listening.pair(tracks(),subtitles);
+        if (active() && summary) notifyUser(summary);
+        return;
+      }
       for (const file of orderMedia(fileList)) {
         const entry = await mediaEntry(file);
         if (!active()) return;
@@ -302,13 +326,17 @@ function startApp() {
       });
       if (!active()) return;
       for (const [key,file] of fresh) sources.set(key,file);
+      listening.resetReport();
       if (page==='learn') {
         player.pause();
         shelf = 'local';
         id = db.get().current.local;
         openLesson();
       }
-      notifyUser('已关联 ' + fresh.size + ' 个音视频，重复项已合并');
+      const prefix='已关联 '+fresh.size+' 个音视频';
+      if (!subtitles.length) return notifyUser(prefix+'，重复项已合并');
+      const summary=await listening.pair(db.get().media,subtitles);
+      if (active()) notifyUser(prefix+'。'+(summary || '已切换选择，请重新选择字幕。'));
     } catch(error) { notifyUser(error.message); }
     finally { importing=false;byId('addMedia').disabled=false; }
   }
@@ -321,7 +349,9 @@ function startApp() {
   for (const name of ['drop','dragover']) document.addEventListener(name,event=>{
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    if (name==='drop' && page==='learn' && !byId('popup').open) importMedia(event.dataTransfer.files);
+    if (name==='drop' && page==='learn' && !byId('popup').open) {
+      importMedia(Array.from(event.dataTransfer.files));
+    }
   });
   for (const item of byId('shelves').querySelectorAll('button')) {
     item.onclick = ()=>{

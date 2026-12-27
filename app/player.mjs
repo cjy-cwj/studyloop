@@ -1,13 +1,15 @@
 import { byId, node, ico, btn, group, timeLabel } from './dom.mjs';
 import { lessonArt } from './art.mjs';
 import { gate, resumeAt } from '../lib/queue.mjs';
+import { cueClip } from '../lib/captions.mjs';
 
-export function createPlayer({progress, ended, chooseFiles, onPlay}) {
+export function createPlayer({progress, ended, chooseFiles, onPlay, onTime=()=>{}, onRepeat=()=>{}}) {
   const stage = byId('stage'), slider = byId('timeline'), play = byId('goPlay');
   const events = gate();
   let track = null, video = null, blobURL, running = false, loaded = false, finished = false;
   let duration = 0, position = 0, rate = 1, interval, lastTick = 0, frame = -1, savedAt = 0;
   let autoStart = false;
+  let repeat = null, clipTimer;
   function notice(text) {
     byId('playNotice').textContent = text;
     byId('playNotice').hidden = !text;
@@ -38,18 +40,77 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
     slider.setAttribute('aria-valuetext',timeLabel(position)+' / '+timeLabel(duration));
     byId('timecode').textContent = timeLabel(position) + ' / ' + timeLabel(duration);
     if (track?.frames) caption();
+    onTime(position,duration,loaded);
   }
   function save(isEnd = false) {
-    if (!track || !loaded || !duration) return;
+    if (!track || !loaded || !duration || repeat) return;
     savedAt = position;
     progress(track.id,position,duration,isEnd);
   }
   function stopTick() {
     clearInterval(interval);
+    clearInterval(clipTimer);
     running = false;
+  }
+  // Auditioning a line must not advance the playlist or replace the saved position.
+  function clearClip(reason='cancel') {
+    if (!repeat) return;
+    const last = repeat;
+    repeat = null;
+    clearInterval(clipTimer);
+    onRepeat(null,reason,last.count);
+  }
+  function moveTo(seconds) {
+    position = seconds;
+    finished = false;
+    lastTick = performance.now();
+    if (video) video.currentTime = seconds;
+    render();paintPlay();
+  }
+  function endClip(reason='stop') {
+    if (!repeat) return;
+    const old = repeat;
+    pause();
+    clearClip(reason);
+    moveTo(old.before);
+    finished = old.wasFinished;
+    paintPlay();
+  }
+  function watchClip() {
+    clearInterval(clipTimer);
+    if (!repeat || !video || !running) return;
+    clipTimer = setInterval(()=>{
+      if (video && running && repeat && !video.paused && !video.seeking && video.currentTime>=repeat.end) clipBoundary();
+    },24);
+  }
+  function clipBoundary() {
+    if (!repeat || !running) return;
+    if (repeat.pass>=repeat.count) return endClip('done');
+    repeat.pass++;
+    onRepeat(repeat);
+    moveTo(repeat.start);
+    if (video?.paused) {
+      stopTick();
+      start();
+    }
+  }
+  function cueAt(cue,count=0) {
+    if (!loaded || !track || !duration) throw Error('请先关联课程，等待音视频加载完成');
+    if (!Number.isFinite(cue?.startMs) || cue.startMs<0 || cue.startMs/1000>=duration) throw Error('这句超出了课程时长，请核对字幕');
+    const plan = count ? cueClip(cue,duration,count) : null;
+    pause();
+    const before = repeat?.before ?? position, wasFinished = repeat?.wasFinished ?? finished;
+    clearClip();
+    if (plan) {
+      repeat = {...plan,before,wasFinished};
+      onRepeat(repeat);
+    }
+    moveTo(cue.startMs/1000);
+    if (plan) start(); else save();
   }
   function complete() {
     if (finished || !loaded || !track) return;
+    if (repeat) return clipBoundary();
     stopTick();
     position = duration;
     finished = true;
@@ -63,6 +124,7 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
     const now = performance.now();
     position += Math.min(0.6,(now - lastTick)/1000) * rate;
     lastTick = now;
+    if (repeat && position>=repeat.end) return clipBoundary();
     if (position >= duration) return complete();
     render();
     if (Math.abs(position - savedAt) >= 3) save();
@@ -79,6 +141,7 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
   function release() {
     events.revoke();
     stopTick();
+    clearClip();
     if (video) {
       video.pause();
       video.removeAttribute('src');
@@ -94,9 +157,11 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
   }
   function failure(message) {
     stopTick();
+    clearClip();
     loaded = false;
     autoStart = false;
     paintPlay();
+    onTime(position,duration,false);
     notice(message);
   }
   function empty(message, action) {
@@ -108,7 +173,7 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
   function start() {
     if (!loaded || running || !track) return;
     notice('');
-    if (finished || position >= duration - 0.01) {
+    if (!repeat && (finished || position >= duration - 0.01)) {
       finished = false;
       position = savedAt = 0;
       if (video) video.currentTime = 0;
@@ -173,17 +238,25 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
     };
     media.onplay = ()=>{
       if (!current() || !loaded) return;
+      if (media.paused) return;
       running = true; finished = false; notice('');paintPlay();onPlay();
+      watchClip();
     };
     media.onpause = ()=>{
-      if (!current() || media.ended || !loaded || !running) return;
+      if (!current() || media.ended || !loaded || !running || !media.paused) return;
       stopTick(); position = media.currentTime;save();paintPlay();
     };
     media.ontimeupdate = ()=>{
       if (!current() || !loaded || media.seeking) return;
       position = media.currentTime;
+      if (repeat && running && position>=repeat.end) return clipBoundary();
       render();
       if (running && Math.abs(position - savedAt) >= 3) save();
+    };
+    media.onseeking = ()=>{
+      if (!current() || !loaded || !repeat) return;
+      // Native controls may seek without touching the custom progress bar.
+      if (Math.abs(media.currentTime-repeat.start)>0.035) clearClip();
     };
     media.onseeked = ()=>{
       if (!current() || !loaded || media.ended) return;
@@ -207,6 +280,7 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
   }
   function seek(percent) {
     if (!loaded || !duration) return;
+    clearClip();
     position = Math.min(Math.max(0, duration * percent / 100),duration);
     if (video) video.currentTime = position;
     if (position < duration) finished = false;
@@ -221,7 +295,8 @@ export function createPlayer({progress, ended, chooseFiles, onPlay}) {
     if (running && track?.frames) pause();
     else if (running) save();
   });
-  return { open, pause, release, start, toggle, notice,
+  return { open, pause, release, start, toggle, notice, cueAt, endClip,
+    isRepeating:()=>Boolean(repeat),
     id:()=>track?.id, isRunning:()=>running, flush:()=>{ if (running) save(); },
     speed: value=>{rate = value; if (video) video.playbackRate = value;} };
 }

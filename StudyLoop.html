@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="StudyLoop 在本机连播课程、批量演示四则运算、批改自备题库并整理错题。无需注册。">
 <meta name="theme-color" content="#f6f7f2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-tH3jPj24Kt15UM7YphM9oEsb7wOuScY5v8CGhOL13Ww='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-63PXSVUyr1SwYAYGaMBpL3wywlxPjScTmsj+j4AOc68='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>StudyLoop · 学练助手</title>
 <style>
 :root{
@@ -265,6 +265,70 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 #page-practice,#page-review{min-width:0}
 .action-row .button{white-space:normal;max-width:100%}
 @media(max-width:480px){.bank-actions .button{padding:9px 5px}.bank-row .icon-btn{width:30px}.practice-card .badge-row{margin-bottom:13px}.metric{padding:12px}.metric strong{font-size:25px}.playline .time{letter-spacing:0}.bank-open h2{font-size:16px}}
+.listen,.listen-bar{margin-top:18px}
+.pair-report{margin-top:15px;padding:13px 16px;border-radius:12px;background:#fff2dc;color:#78421d;font-size:14px;overflow-wrap:anywhere}
+.pair-report summary{font-weight:600;cursor:pointer}
+.pair-report p{margin:9px 0;color:inherit}
+.pair-report ul{max-height:164px;overflow:auto;margin:0;padding:0 0 0 20px}
+.listen.panel{border-radius:16px;padding:0 19px}
+.listen summary,.listen-bar,.cue-tools,.cue-utils,.cue-row,.cue-attach,.cue-pages{display:flex;align-items:center;gap:12px}
+.listen summary{list-style:none;cursor:pointer;min-height:57px;color:var(--pine)}
+.listen summary::-webkit-details-marker{display:none}
+.listen summary .ico:last-child{margin-left:auto;width:16px}
+.listen[open] summary .ico:last-child{transform:rotate(90deg)}
+.listen summary .small{font-size:13px}
+.listen .small{overflow-wrap:anywhere}
+.listen-bar{background:var(--pine);padding:15px 19px;color:white;border-radius:15px;justify-content:space-between}
+.listen-bar>div{min-width:0}
+.listen-bar strong{font-size:13px;color:var(--accent);display:block;margin-bottom:4px}
+.listen-bar span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.listen-bar .outline{background:transparent;color:white;border-color:#b2ceb9}
+.listen-bar .outline:hover{background:#ffffff1e}
+.cue-attach{padding-bottom:16px;flex-wrap:wrap}
+#cueInfo{flex:1 0 150px}
+.cue-tools{padding:2px 0 10px}
+.cue-tools input{flex:1;min-width:0;font-size:15px;padding:8px 12px}
+.cue-tools select{width:104px;flex-shrink:0}
+.listen .link{font-size:14px;min-height:32px}
+.cue-utils{flex-wrap:wrap;gap:4px 16px;margin-bottom:7px}
+.cue-utils .small{margin-right:auto}
+.cue-list{display:grid;gap:3px}
+.cue-row{position:relative;padding:5px 8px 5px 13px;gap:8px;border-radius:11px}
+.cue-row:hover{background:var(--soft)}
+.cue-row[aria-current]{background:#f1f7e1}
+.cue-row[aria-current]::before{content:'';position:absolute;left:0;width:3px;top:12px;bottom:12px;background:#6f913b;border-radius:2px}
+.cue-row.heard{background:#e6f2cf}
+.cue-jump{display:flex;align-items:baseline;gap:13px;text-align:left;flex:1;line-height:1.6;min-height:40px;padding:8px 0}
+.cue-clock{font:13px/1.6 Consolas,monospace;color:var(--pine);font-variant-numeric:tabular-nums}
+.cue-text{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.cue-jump:enabled:hover .cue-text{text-decoration:underline;text-underline-offset:3px}
+.cue-row .button{min-height:35px;padding:7px 11px;gap:6px;font-size:13px}
+.cue-row .button .ico{width:16px;height:16px}
+.cue-pages{justify-content:center;gap:24px;padding:10px 0 0}
+.cue-empty{padding:14px 0;text-align:center}
+.cue-exercise{background:var(--soft);padding:16px;border-radius:13px;margin:4px 0 12px}
+.cue-exercise>p{margin-top:7px}
+.cue-exercise textarea{width:100%;display:block;min-height:90px;margin:12px 0;line-height:1.45;font-size:16px}
+.cue-quiz-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cue-quiz-actions .button{font-size:14px;padding:8px 13px}
+#cueMake[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+#cueHelp{padding:12px 0 18px}
+#cueWarning{margin:0 0 14px}
+@media(max-width:620px){
+  .listen.panel{padding:0 13px}
+  .listen summary{gap:7px}
+  .listen summary .small{font-size:12px}
+  .listen-bar{align-items:flex-start;padding:13px;gap:9px}
+  .listen-bar .button{font-size:12px;padding:7px 9px}
+  .cue-tools input{font-size:16px;width:100%}
+  .cue-tools select{width:94px}
+  .cue-tools{gap:8px}
+  .cue-row{padding:6px 4px 6px 10px;align-items:flex-start}
+  .cue-jump{flex-direction:column;gap:2px;padding:1px 0 4px}
+  .cue-row .button{padding:7px 9px;margin-top:5px}
+  .cue-row .button .ico{display:none}
+  .cue-utils{gap:4px 12px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -330,6 +394,60 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
         <button id="lessonQuiz" class="button outline compact"><i data-icon="test"></i>随堂练习</button>
       </div>
       <p id="playNotice" class="warning" role="status" hidden></p>
+      <details id="pairReport" class="pair-report" hidden>
+        <summary id="pairSummary"></summary>
+        <p class="small">批量导入按文件名匹配，忽略扩展名和字母大小写。选中一讲后，可在「逐句复听」里单独选择或更换字幕。</p>
+        <ul id="pairSkipped"></ul>
+      </details>
+      <div id="repeatBar" class="listen-bar" hidden>
+        <div><strong id="repeatStep" role="status"></strong><span id="repeatText"></span></div>
+        <button id="repeatStop" class="button outline compact">退出复听</button>
+      </div>
+      <details id="listening" class="listen panel">
+        <summary>
+          <i data-icon="loop"></i><strong>逐句复听</strong><span id="cueOverview" class="small"></span>
+          <i data-icon="forward"></i>
+        </summary>
+        <div id="cueAttach" class="cue-attach">
+          <button id="cuePick" class="button outline compact"><i data-icon="up"></i>选字幕</button>
+          <input id="cueFile" type="file" accept=".srt,.vtt" hidden>
+          <span class="small" id="cueInfo">可拖入 UTF-8 的 SRT 或 VTT 文件。字幕只在本页暂存。</span>
+          <button class="link" id="cueRemove" hidden>移除字幕</button>
+        </div>
+        <p id="cueWarning" class="warning" role="status" hidden></p>
+        <div id="cueReader" hidden>
+          <div class="cue-tools">
+            <input id="cueFind" type="search" placeholder="搜索本讲字幕" maxlength="128" aria-label="搜索本讲字幕" autocomplete="off">
+            <select id="cueTimes" aria-label="每句播放次数">
+              <option value="1">听 1 遍</option><option value="2">听 2 遍</option>
+              <option value="3" selected>听 3 遍</option><option value="5">听 5 遍</option>
+            </select>
+          </div>
+          <div class="cue-utils">
+            <span class="small" id="cueCount" role="status"></span>
+            <button id="cueCurrent" class="link">当前句</button>
+            <button id="cueSave" class="link">导出摘录</button>
+            <button id="cueMake" aria-controls="cueExercise" aria-expanded="false" class="link">用字幕出题</button>
+          </div>
+          <section id="cueExercise" class="cue-exercise" aria-labelledby="cueFormTitle" hidden>
+            <label for="cueWords" id="cueFormTitle">用原词做选择题</label>
+            <p class="small">从本讲不同的句子里选 2 至 8 个词，每行一个。按原文大小写填写。每个词出一题，取材于整讲字幕。</p>
+            <textarea id="cueWords" rows="3" maxlength="500" placeholder="每行填一个字幕原词" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+            <div class="cue-quiz-actions">
+              <button class="button primary compact" id="cuePractice">开始自测</button>
+              <button class="button outline compact" id="cueBank"><i data-icon="down"></i>下载题库</button>
+            </div>
+            <p id="cueProblem" class="warning" role="status" hidden></p>
+            <p class="small">自测作答会在本机留下题目、相关原句和成绩。下载的题库含答案，适合自己复习。</p>
+          </section>
+          <div id="cueList" class="cue-list"></div>
+          <div class="cue-pages" id="cuePages" hidden>
+            <button class="link" id="cuePrev">上一页</button><span id="cuePage" class="small"></span>
+            <button class="link" id="cueNext">下一页</button>
+          </div>
+          <p class="small" id="cueHelp">点时间或文字可跳转并暂停。点「复听」后听完回到原处，保留学习断点。</p>
+        </div>
+      </details>
     </div>
     <aside class="side">
       <section class="panel queue">
@@ -353,11 +471,11 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 <section id="page-review" hidden aria-label="错题本"></section>
 </main>
 <footer class="frame foot"><span id="saveBadge"><i data-icon="lock"></i>仅保存在本机</span><div>
-  <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.1.0</span>
+  <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.2.0</span>
 </div></footer>
 <div id="toast" role="status" hidden></div>
 <dialog id="popup" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon-btn" id="dismiss" aria-label="关闭"><i data-icon="close"></i></button></div><div id="dialogBody"></div></dialog>
-<input hidden id="mediaPicker" type="file" accept="audio/*,video/*,.mp4,.m4a,.webm,.mov,.mp3,.wav,.ogg,.opus,.flac" multiple>
+<input hidden id="mediaPicker" type="file" accept="audio/*,video/*,.mp4,.m4a,.webm,.mov,.mp3,.wav,.ogg,.opus,.flac,.srt,.vtt" multiple>
 <noscript>请启用 JavaScript。StudyLoop 完全在本地运行。</noscript>
 <script type="module">// lib/arithmetic
 // Exact, bounded, four-operation arithmetic. No evaluation of user code.
@@ -995,6 +1113,262 @@ function createStore(storage, lock = job => job()) {
   return { get: () => state, refresh, change };
 }
 
+// lib/captions
+// Treat captions as local text. No browser track loader, external styles or HTML.
+const CAPTION_LIMIT = 1024 * 1024;
+const MAX_CUES = 5000;
+
+function timestamp(part) {
+  const m = /^(?:(\d{1,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/u.exec(part);
+  if (!m) return NaN;
+  return ((+(m[1] || 0)*60 + +m[2])*60 + +m[3])*1000 + +m[4];
+}
+
+function cueLabel(value) {
+  const ms = Math.max(0,Math.round(value));
+  const fields = [Math.floor(ms/60000)%60,Math.floor(ms/1000)%60];
+  if (ms>=3600000) fields.unshift(Math.floor(ms/3600000));
+  return fields.map(n=>String(n).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0');
+}
+
+function captionText(value) {
+  const entities = {amp:'&',lt:'<',gt:'>',nbsp:' ',quot:'"',apos:"'"};
+  return value
+    .replace(/<\/?(?:b|i|u|c|ruby|rt|v|lang)(?:[ .\t][^<>\n]{0,120})?>/giu,'')
+    .replace(/<(?:\d{1,3}:)?\d\d:\d\d\.\d{3}>/gu,'')
+    .replace(/&(amp|lt|gt|nbsp|quot|apos);/gu,(_,name)=>entities[name])
+    .replace(/\s+/gu,' ').trim();
+}
+
+// Times stay in integer milliseconds until the player seeks.
+function parseCaptions(input) {
+  if (typeof input !== 'string') throw Error('请提供 UTF-8 字幕文本');
+  if (input.length>CAPTION_LIMIT || new TextEncoder().encode(input).length>CAPTION_LIMIT) throw Error('字幕最多 1 MiB');
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u.test(input)) throw Error('字幕含有控制字符，请另存为 UTF-8 文本');
+  const raw = input.replace(/^\uFEFF/u,'').replace(/\r\n?/gu,'\n').trim();
+  const blocks = raw.split(/\n(?:[ \t]*\n)+/u);
+  const vtt = /^WEBVTT(?:[ \t\n]|$)/u.test(raw);
+  if (vtt) {
+    if (blocks[0].includes('-->')) throw Error('WEBVTT 文件头和第一句之间需要空行');
+    blocks.shift();
+  }
+  const cues = [];
+  for (let i=0;i<blocks.length;i++) {
+    const fail = reason => { throw Error('第 '+(i+1)+' 段字幕'+reason); };
+    const block = blocks[i].trim();
+    if (!block) continue;
+    if (vtt && (/^NOTE(?:[ \t\n]|$)/u.test(block) || /^(?:STYLE|REGION)(?:\n|$)/u.test(block))) continue;
+    const lines = block.split('\n');
+    const at = lines[0].includes('-->') ? 0 : 1;
+    if (at && !vtt && !/^\d+$/u.test(lines[0].trim())) fail('缺少时间行或序号');
+    const line = lines[at]?.trim() || '';
+    const timing = /^(\S+)[ \t]+-->[ \t]+(\S+)(?:[ \t]+(.*))?$/u.exec(line);
+    if (!timing || timing[3]?.includes('-->')) fail('时间行无效，请使用 00:00:01,000 --> 00:00:03,000');
+    const startMs = timestamp(timing[1]), endMs = timestamp(timing[2]);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) fail('时间无效，请检查分、秒和三位毫秒');
+    if (endMs<=startMs) fail('结束时间必须晚于开始时间');
+    const body = lines.slice(at+1).join('\n');
+    if (/^[ \t]*\d[\d:,.]*[ \t]+-->/mu.test(body)) fail('和下一段之间需要空行');
+    const text = captionText(body);
+    if (!text) fail('缺少文字');
+    if (text.length>2000) fail('文字过长，单段最多 2000 个字符');
+    cues.push({startMs,endMs,text});
+    if (cues.length>MAX_CUES) throw Error('最多导入 5000 句字幕');
+  }
+  if (!cues.length) throw Error('没有找到可用字幕，请选择 SRT 或 WebVTT 文件');
+  return cues.sort((a,b)=>a.startMs-b.startMs);
+}
+
+const normalizeCue = s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+
+function cueIndex(cues) {
+  const searchable = cues.map(c=>normalizeCue(c.text));
+  // A later, shorter cue may finish while an older line is still active.
+  const lastEnd = [];
+  for (const cue of cues) lastEnd.push(Math.max(lastEnd.at(-1) || 0,cue.endMs));
+  function active(ms) {
+    if (!Number.isFinite(ms) || ms<0) return -1;
+    let lo=0, hi=cues.length;
+    while (lo<hi) {
+      const mid = (lo+hi)>>>1;
+      if (cues[mid].startMs<=ms) lo=mid+1; else hi=mid;
+    }
+    for (let i=lo-1;i>=0 && ms<lastEnd[i];i--) if (ms<cues[i].endMs) return i;
+    return -1;
+  }
+  function find(query='') {
+    if (typeof query !== 'string' || query.length>128) throw Error('字幕搜索词最多 128 个字符');
+    const keys = normalizeCue(query).split(' ').filter(Boolean);
+    const hits = [];
+    searchable.forEach((s,i)=>{ if(keys.every(t=>s.includes(t))) hits.push(i); });
+    return hits;
+  }
+  return {active,find};
+}
+
+function cueReport(cues,query='',format='text') {
+  const matches = cueIndex(cues).find(query).map(i=>cues[i]);
+  if (format==='json') return JSON.stringify({total:cues.length,matched:matches.length,cues:matches},null,2);
+  if (!['text','md'].includes(format)) throw Error('字幕只支持 text、md、json');
+  const md = format==='md';
+  const header = '字幕摘录 · '+matches.length+' / '+cues.length+' 句';
+  const lines = matches.map(c=>{
+    const range = cueLabel(c.startMs)+' – '+cueLabel(c.endMs);
+    if (!md) return range+'  '+c.text;
+    const safe = c.text.replace(/[\\`*_[\]~<>|&!]/gu,'\\$&');
+    return '- **'+range+'**  '+safe;
+  });
+  return [(md?'# ':'')+header,'',...lines].join('\n').trimEnd();
+}
+
+function cueClip(cue,duration,count) {
+  if (![1,2,3,5].includes(count)) throw Error('请选择复听次数');
+  if (!Number.isFinite(duration) || duration<=0) throw Error('等音视频加载完成后再复听');
+  const start=cue.startMs/1000, end=Math.min(duration,cue.endMs/1000);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start<0 || start>=duration) throw Error('这句超出了课程时长，请核对字幕');
+  if (end-start<0.199999) throw Error('这句不足 0.2 秒，请用时间按钮定位');
+  return {start,end,count,pass:1};
+}
+
+// lib/transcripts
+const SUBTITLE_TYPE = /\.(?:srt|vtt)$/iu;
+const TRANSCRIPT_LIMIT = 5*CAPTION_LIMIT;
+
+// Match only an unambiguous basename. In particular, do not guess by order,
+// language suffix, directory, or shared episode number.
+function stem(file) {
+  const end=file.name.lastIndexOf('.');
+  return file.name.slice(0,end<0?undefined:end).normalize('NFC').toLowerCase();
+}
+
+function groupByStem(list) {
+  const groups=new Map();
+  for (const file of list) {
+    const key=stem(file);
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(file);
+  }
+  return groups;
+}
+
+function pairCaptions(tracks,files,attached) {
+  const media=groupByStem(tracks);
+  const captions=groupByStem(files);
+  const work=[], skipped=[];
+  for (const file of files) {
+    const key=stem(file);
+    const options=media.get(key) || [];
+    let reason;
+    if (!key || !options.length) reason='找不到同名课程';
+    else if (options.length>1) reason='同名课程不止一讲';
+    else if (captions.get(key).length>1) reason='有多份同名字幕';
+    else if (attached.has(options[0].id)) reason='已有字幕，请手动更换';
+    if (reason) skipped.push({name:file.name,reason});
+    else work.push({file,id:options[0].id});
+  }
+  return {work,skipped};
+}
+
+async function readTranscript(file,used=0) {
+  if (!SUBTITLE_TYPE.test(file.name)) throw Error('请选择 .srt 或 .vtt 字幕文件');
+  if (file.size>CAPTION_LIMIT) throw Error('字幕文件最多 1 MiB');
+  if (used+file.size>TRANSCRIPT_LIMIT) throw Error('本页字幕合计最多 5 MiB。先移除不需要的字幕，再试一次。');
+  let bytes;
+  try {bytes=await file.arrayBuffer();}
+  catch {throw Error('无法读取文件，请重新选择');}
+  let raw;
+  try {raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+  catch {throw Error('未能读出 UTF-8 字幕，请转换编码后再试');}
+  return {cues:parseCaptions(raw),name:file.name,size:file.size};
+}
+
+function occupiedTranscripts(attached,except) {
+  let size=0;
+  for (const [id,entry] of attached) if (id!==except) size+=entry.size;
+  return size;
+}
+
+// Stage the complete batch before attaching it, so cancellation or a course
+// switch cannot leave late reads associated with another queue.
+async function stageTranscripts(tracks,files,attached,isCurrent) {
+  if (files.length>200) throw Error('一次最多选择 200 份字幕');
+  const {work,skipped}=pairCaptions(tracks,files,attached);
+  let used=occupiedTranscripts(attached);
+  const added=new Map();
+  for (const {file,id} of work) {
+    if (!isCurrent()) return null;
+    try {
+      const item=await readTranscript(file,used);
+      if (!isCurrent()) return null;
+      added.set(id,item);
+      used+=item.size;
+    } catch (error) {
+      skipped.push({name:file.name,reason:error.message});
+    }
+  }
+  return isCurrent()?{added,skipped}:null;
+}
+
+// lib/cloze
+// Match the exact words supplied by the learner. Keep the original cue as
+// the answer explanation and never invent a missing line or a distractor.
+function captionQuestions(cues,terms) {
+  if (!Array.isArray(terms) || terms.length<2 || terms.length>8) throw Error('请选择 2 至 8 个词，每行写一个');
+  const words=terms.map((raw,i)=>{
+    const word=typeof raw==='string'?raw.trim().normalize('NFC'):'';
+    if (!word || word.length>60 || !word.isWellFormed() || /[\0-\x1f\x7f-\x9f]/u.test(word) || !/[\p{L}\p{N}]/u.test(word)) {
+      throw Error('第 '+(i+1)+' 个词需要包含文字或数字，最长 60 个字符');
+    }
+    return word;
+  });
+  const folded=words.map(w=>w.normalize('NFKC').toLowerCase());
+  for (let i=0;i<words.length;i++) {
+    for (let j=0;j<i;j++) {
+      if (folded[i].includes(folded[j]) || folded[j].includes(folded[i])) throw Error('第 '+(j+1)+' 和第 '+(i+1)+' 个词重复或互相包含，请换一个词');
+    }
+  }
+
+  const source=cues.map(c=>c.text.normalize('NFC'));
+  const choices=words.map((word,i)=>{
+    const matches=[];
+    for (let j=0;j<source.length;j++) {
+      const text=source[j];
+      if (!text.includes(word) || text.length>540 || text.includes('____')) continue;
+      const rest=text.replaceAll(word,'');
+      if (!/[\p{L}\p{N}]/u.test(rest) || rest.toLowerCase().includes(word.toLowerCase())) continue;
+      matches.push(j);
+    }
+    if (!matches.length) throw Error('第 '+(i+1)+' 个词找不到合适的原句。请核对大小写，选有上下文的短句');
+    return matches;
+  });
+  // If two words share a line, try to move the earlier choice to another
+  // matching cue before asking the learner to pick different words.
+  const used = new Map();
+  function fit(i,tried) {
+    for (const row of choices[i]) {
+      if (tried.has(row)) continue;
+      tried.add(row);
+      if (!used.has(row) || fit(used.get(row),tried)) {
+        used.set(row,i);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (let i=0;i<words.length;i++) {
+    if (!fit(i,new Set())) throw Error('找不到足够多的不同原句。请从另一句字幕选词，每句只出一题');
+  }
+  const blanks = [...used.entries()].sort(([a],[b])=>a-b);
+  const items=blanks.map(([row,i])=>{
+    const cue=cues[row], original=source[row], word=words[i];
+    const when=cueLabel(cue.startMs);
+    const question='根据 '+when+' 的字幕补全原句。'+original.replaceAll(word,'____');
+    const explanation='原句（'+when+' – '+cueLabel(cue.endMs)+'）'+original;
+    return {question,answer:LETTERS[i],options:words.slice(),explanation};
+  });
+  return validateBank(items);
+}
+
 // app/lessons
 const lessons = [
   { id:'s1', name:'大小写藏着的冲突', time:24, accent:'mint', icon:'case', frames:[
@@ -1013,6 +1387,12 @@ const lessons = [
     ['加上用途，\n读起来更清楚。', '把 AUX.txt 改成 notes-aux.txt。打包前，再检查一次目标文件夹。']
   ]}
 ];
+
+const lessonTerms = {
+  s1:['磁盘','大小写','Setup.md'],
+  s2:['两份文件','冒号','确认'],
+  s3:['小写','目标文件夹','设备保留名']
+};
 
 const sample = [
   {question:'把 Guide.md 和 guide.md 放进不区分大小写的目录时，可能出现什么问题？',options:['扩展名会改变','两个名字指向同一位置','文件自动合并成 PDF'],answer:'B',explanation:'只有字母大小写不同，目录可能无法分别保存这两个名字。'},
@@ -1149,12 +1529,13 @@ function shortDate() {
 }
 
 // app/player
-function createPlayer({progress, ended, chooseFiles, onPlay}) {
+function createPlayer({progress, ended, chooseFiles, onPlay, onTime=()=>{}, onRepeat=()=>{}}) {
   const stage = byId('stage'), slider = byId('timeline'), play = byId('goPlay');
   const events = gate();
   let track = null, video = null, blobURL, running = false, loaded = false, finished = false;
   let duration = 0, position = 0, rate = 1, interval, lastTick = 0, frame = -1, savedAt = 0;
   let autoStart = false;
+  let repeat = null, clipTimer;
   function notice(text) {
     byId('playNotice').textContent = text;
     byId('playNotice').hidden = !text;
@@ -1185,18 +1566,77 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
     slider.setAttribute('aria-valuetext',timeLabel(position)+' / '+timeLabel(duration));
     byId('timecode').textContent = timeLabel(position) + ' / ' + timeLabel(duration);
     if (track?.frames) caption();
+    onTime(position,duration,loaded);
   }
   function save(isEnd = false) {
-    if (!track || !loaded || !duration) return;
+    if (!track || !loaded || !duration || repeat) return;
     savedAt = position;
     progress(track.id,position,duration,isEnd);
   }
   function stopTick() {
     clearInterval(interval);
+    clearInterval(clipTimer);
     running = false;
+  }
+  // Auditioning a line must not advance the playlist or replace the saved position.
+  function clearClip(reason='cancel') {
+    if (!repeat) return;
+    const last = repeat;
+    repeat = null;
+    clearInterval(clipTimer);
+    onRepeat(null,reason,last.count);
+  }
+  function moveTo(seconds) {
+    position = seconds;
+    finished = false;
+    lastTick = performance.now();
+    if (video) video.currentTime = seconds;
+    render();paintPlay();
+  }
+  function endClip(reason='stop') {
+    if (!repeat) return;
+    const old = repeat;
+    pause();
+    clearClip(reason);
+    moveTo(old.before);
+    finished = old.wasFinished;
+    paintPlay();
+  }
+  function watchClip() {
+    clearInterval(clipTimer);
+    if (!repeat || !video || !running) return;
+    clipTimer = setInterval(()=>{
+      if (video && running && repeat && !video.paused && !video.seeking && video.currentTime>=repeat.end) clipBoundary();
+    },24);
+  }
+  function clipBoundary() {
+    if (!repeat || !running) return;
+    if (repeat.pass>=repeat.count) return endClip('done');
+    repeat.pass++;
+    onRepeat(repeat);
+    moveTo(repeat.start);
+    if (video?.paused) {
+      stopTick();
+      start();
+    }
+  }
+  function cueAt(cue,count=0) {
+    if (!loaded || !track || !duration) throw Error('请先关联课程，等待音视频加载完成');
+    if (!Number.isFinite(cue?.startMs) || cue.startMs<0 || cue.startMs/1000>=duration) throw Error('这句超出了课程时长，请核对字幕');
+    const plan = count ? cueClip(cue,duration,count) : null;
+    pause();
+    const before = repeat?.before ?? position, wasFinished = repeat?.wasFinished ?? finished;
+    clearClip();
+    if (plan) {
+      repeat = {...plan,before,wasFinished};
+      onRepeat(repeat);
+    }
+    moveTo(cue.startMs/1000);
+    if (plan) start(); else save();
   }
   function complete() {
     if (finished || !loaded || !track) return;
+    if (repeat) return clipBoundary();
     stopTick();
     position = duration;
     finished = true;
@@ -1210,6 +1650,7 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
     const now = performance.now();
     position += Math.min(0.6,(now - lastTick)/1000) * rate;
     lastTick = now;
+    if (repeat && position>=repeat.end) return clipBoundary();
     if (position >= duration) return complete();
     render();
     if (Math.abs(position - savedAt) >= 3) save();
@@ -1226,6 +1667,7 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
   function release() {
     events.revoke();
     stopTick();
+    clearClip();
     if (video) {
       video.pause();
       video.removeAttribute('src');
@@ -1241,9 +1683,11 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
   }
   function failure(message) {
     stopTick();
+    clearClip();
     loaded = false;
     autoStart = false;
     paintPlay();
+    onTime(position,duration,false);
     notice(message);
   }
   function empty(message, action) {
@@ -1255,7 +1699,7 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
   function start() {
     if (!loaded || running || !track) return;
     notice('');
-    if (finished || position >= duration - 0.01) {
+    if (!repeat && (finished || position >= duration - 0.01)) {
       finished = false;
       position = savedAt = 0;
       if (video) video.currentTime = 0;
@@ -1320,17 +1764,25 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
     };
     media.onplay = ()=>{
       if (!current() || !loaded) return;
+      if (media.paused) return;
       running = true; finished = false; notice('');paintPlay();onPlay();
+      watchClip();
     };
     media.onpause = ()=>{
-      if (!current() || media.ended || !loaded || !running) return;
+      if (!current() || media.ended || !loaded || !running || !media.paused) return;
       stopTick(); position = media.currentTime;save();paintPlay();
     };
     media.ontimeupdate = ()=>{
       if (!current() || !loaded || media.seeking) return;
       position = media.currentTime;
+      if (repeat && running && position>=repeat.end) return clipBoundary();
       render();
       if (running && Math.abs(position - savedAt) >= 3) save();
+    };
+    media.onseeking = ()=>{
+      if (!current() || !loaded || !repeat) return;
+      // Native controls may seek without touching the custom progress bar.
+      if (Math.abs(media.currentTime-repeat.start)>0.035) clearClip();
     };
     media.onseeked = ()=>{
       if (!current() || !loaded || media.ended) return;
@@ -1354,6 +1806,7 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
   }
   function seek(percent) {
     if (!loaded || !duration) return;
+    clearClip();
     position = Math.min(Math.max(0, duration * percent / 100),duration);
     if (video) video.currentTime = position;
     if (position < duration) finished = false;
@@ -1368,7 +1821,8 @@ function createPlayer({progress, ended, chooseFiles, onPlay}) {
     if (running && track?.frames) pause();
     else if (running) save();
   });
-  return { open, pause, release, start, toggle, notice,
+  return { open, pause, release, start, toggle, notice, cueAt, endClip,
+    isRepeating:()=>Boolean(repeat),
     id:()=>track?.id, isRunning:()=>running, flush:()=>{ if (running) save(); },
     speed: value=>{rate = value; if (video) video.playbackRate = value;} };
 }
@@ -1634,6 +2088,12 @@ function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
     show('使用说明',
       node('h3','','从一节课开始'),
       node('p','small','点击播放试学，或把音视频拖到课程页。一次导入的文件按名称自然排序，最多 200 个。支持的格式取决于浏览器。重新打开时需再次选择原文件。'),
+      node('h3','','找到想再听的那句话'),
+      node('p','small','可把音视频和同名字幕一起导入，如 课程1.mp4 和 课程1.srt。一次最多选 200 份字幕。同名文件有多份时，批量导入会跳过。'),
+      node('p','small','在播放器下展开「逐句复听」。示例课自带文字。本地课程可选择或拖入一份 UTF-8 的 SRT 或 VTT 字幕。按词搜索，点时间跳转，或复听 1、2、3、5 遍后回到原处。导出摘录会保存全部匹配句和时间。'),
+      node('p','small','字幕暂存在本页，不加入学习备份。每份最多 1 MiB 和 5000 句，本页合计 5 MiB。字幕与音视频请自行匹配。'),
+      node('h3','','用字幕出题'),
+      node('p','small','从不同句子中选出 2 至 8 个原词，每行一个。程序按原句挖空，选项都是你填的词。可以立刻自测，或下载带答案的 JSON 题库。开始答题后，相关原句随题目和成绩保存在本机。'),
       node('h3','','每讲结束后自动做什么'),
       node('p','small','可选连播、暂停、先做随堂题或自动讲解答案。题库中的「课程」填文件名，例如 第一讲.mp4 或 第一讲。没填课程的题放在最后一讲。浏览器如限制连播，请手动点击播放。'),
       node('h3','','准备练习'),
@@ -2007,6 +2467,237 @@ function createPractice({db,dialogs,navigate,view,onStats,continueCourse}) {
     render:section=>{ if (section==='practice') present(); if (section==='review') review(); } };
 }
 
+// app/listening
+function createListening(player,practice) {
+  const panel=byId('listening'), picker=byId('cueFile'), search=byId('cueFind');
+  const list=byId('cueList'), warning=byId('cueWarning'), source=byId('cueInfo');
+  const pageSize=10, attached=new Map(), reads=gate(), rows=new Map();
+  const words=byId('cueWords'), quiz=byId('cueExercise'), problem=byId('cueProblem');
+  let lesson, cues=[], index=cueIndex([]), hits=[], page=0, playing=-1;
+  let position=0, duration=0, loaded=false, selected=-1, repeatAt=-1;
+
+  function status(text='') {
+    warning.hidden=!text;
+    warning.textContent=text;
+  }
+  function mark() {
+    byId('cueCurrent').disabled=playing<0;
+    for (const [i,row] of rows) {
+      if (i===playing) row.setAttribute('aria-current','time');
+      else row.removeAttribute('aria-current');
+      row.classList.toggle('heard',i===repeatAt);
+    }
+  }
+  function repeat(clip,reason,count) {
+    const bar=byId('repeatBar');
+    bar.hidden=!clip;
+    if (clip) {
+      repeatAt=selected;
+      byId('repeatStep').textContent='正在复听 · 第 '+clip.pass+' / '+clip.count+' 遍';
+      byId('repeatText').textContent=cues[repeatAt]?.text || '';
+    } else {
+      repeatAt=-1;
+      if (reason==='done') byId('cueHelp').textContent='已听完 '+count+' 遍，回到复听前的位置。点播放可继续听课。';
+      if (reason==='stop') byId('cueHelp').textContent='已退出复听，回到原来的位置。';
+    }
+    mark();
+  }
+  function time(seconds,total,ready) {
+    const changed=duration!==total || loaded!==ready;
+    position=seconds;duration=total;loaded=ready;
+    const i=loaded?index.active(Math.round(position*1000)):-1;
+    if (!changed && playing===i) return;
+    playing=i;
+    if (changed && cues.length) paint();
+    else mark();
+  }
+  function act(i,listen) {
+    status();
+    selected=i;
+    try {
+      const count=listen?Number(byId('cueTimes').value):0;
+      player().cueAt(cues[i],count);
+      byId('cueHelp').textContent=listen?'复听结束后会暂停，并回到原来的位置。':'已定位到 '+cueLabel(cues[i].startMs)+'，点播放可从这里继续。';
+    } catch(error) { status(error.message); }
+  }
+  function paint() {
+    list.replaceChildren();
+    rows.clear();
+    const n=hits.length, pages=Math.max(1,Math.ceil(n/pageSize));
+    page=Math.min(pages-1,Math.max(0,page));
+    byId('cuePages').hidden=pages===1;
+    byId('cuePrev').disabled=page===0;
+    byId('cueNext').disabled=page+1===pages;
+    byId('cuePage').textContent=(page+1)+' / '+pages;
+    byId('cueCount').textContent=search.value.trim()?'匹配 '+n+' / '+cues.length+' 句':'共 '+n+' 句';
+    byId('cueSave').disabled=!n;
+    if (!n) list.append(node('p','small cue-empty','这讲没有匹配的字幕，换个关键词试试。'));
+    for (const i of hits.slice(page*pageSize,(page+1)*pageSize)) {
+      const cue=cues[i], label=cueLabel(cue.startMs);
+      const go=btn('',()=>act(i,false),'cue-jump');
+      const clock=node('span','cue-clock',label.endsWith('.000')?label.slice(0,-4):label);
+      const text=node('span','cue-text',cue.text);
+      go.append(clock,text);
+      go.title='定位到 '+label;
+      const hear=btn('复听',()=>act(i,true),'button soft compact','loop');
+      hear.setAttribute('aria-label','复听第 '+(i+1)+' 句');
+      const outside=loaded && cue.startMs>=duration*1000;
+      go.disabled=hear.disabled=!loaded || outside;
+      if (outside) {
+        hear.textContent='超出时长';
+        go.title='这句超出了课程时长';
+      }
+      const row=group('cue-row',go,hear);
+      list.append(row);
+      rows.set(i,row);
+    }
+    mark();
+  }
+  function filter() {
+    hits=index.find(search.value);
+    page=0;
+    paint();
+  }
+  function refresh() {
+    const item=attached.get(lesson?.id);
+    const built=lesson?.frames;
+    const each=built?lesson.time*1000/built.length:0;
+    cues=built?built.map((f,i)=>({startMs:i*each,endMs:(i+1)*each,text:f[1]})):item?.cues || [];
+    index=cueIndex(cues);
+    playing=loaded?index.active(Math.round(position*1000)):-1;
+    search.value='';
+    status();
+    selected=repeatAt=-1;
+    quiz.hidden=true;
+    byId('cueMake').setAttribute('aria-expanded','false');
+    words.value=(lessonTerms[lesson?.id] || []).join('\n');
+    problem.hidden=true;
+    problem.textContent='';
+    byId('cueAttach').hidden=!!built;
+    byId('cuePick').disabled=!lesson;
+    byId('cuePick').lastChild.textContent=item?'换字幕':'选字幕';
+    byId('cueRemove').hidden=!item;
+    source.textContent=!lesson?'先导入音视频并选中一讲。':item?
+      item.name+' · 仅本页暂存，关闭后需重新选择。':'为本讲选择或拖入一个 UTF-8 的 SRT 或 VTT 文件，最多 1 MiB。字幕仅本页暂存。';
+    byId('cueOverview').textContent=built?'无声示例 · '+cues.length+' 句':cues.length?cues.length+' 句 · 搜索与摘录':'导入 SRT / VTT';
+    byId('cueReader').hidden=!cues.length;
+    byId('cueHelp').textContent=built?'示例课只有画面。点时间可跳转，点「复听」可回放这一段。换成本地音视频即可听原声。':'点时间或文字可跳转并暂停。点「复听」后听完回到原处，保留学习断点。';
+    filter();
+  }
+  function attach(track) {
+    reads.revoke();
+    lesson=track;
+    loaded=false;
+    position=duration=0;
+    refresh();
+  }
+  function show() {
+    panel.open=true;
+    panel.scrollIntoView({block:'nearest'});
+  }
+  async function load(file) {
+    show();
+    if (!lesson || lesson.frames) return status('请在「本地课程」选择要配字幕的音视频。');
+    const current=reads.issue();
+    const target=lesson.id;
+    status();
+    player().pause();
+    try {
+      const next=await readTranscript(file,occupiedTranscripts(attached,target));
+      if (!current()) return;
+      player().endClip();
+      attached.set(target,next);
+      resetReport();
+      refresh();
+      if (loaded && next.cues.some(c=>c.startMs>=duration*1000)) status('部分字幕超出本讲时长。请核对文件，仍可搜索和导出。');
+    } catch(error) {
+      if (current()) status(error.message+(attached.has(target)?' 仍使用原字幕。':''));
+    }
+  }
+  function resetReport() {
+    byId('pairReport').hidden=true;
+    byId('pairSkipped').replaceChildren();
+    byId('pairSummary').textContent='';
+  }
+  async function pair(tracks,files) {
+    resetReport();
+    const current=reads.issue();
+    const result=await stageTranscripts(tracks,files,attached,current);
+    if (!current() || !result) return null;
+    const {added,skipped}=result;
+    for (const [id,item] of added) attached.set(id,item);
+    if (added.has(lesson?.id)) refresh();
+    const summary='已匹配 '+added.size+' 份字幕'+(skipped.length?'，跳过 '+skipped.length+' 份':'');
+    if (skipped.length) {
+      byId('pairSummary').textContent=summary+' · 查看原因';
+      const list=byId('pairSkipped');
+      for (const {name,reason} of skipped) list.append(node('li','',name+' · '+reason));
+      byId('pairReport').open=false;
+      byId('pairReport').hidden=false;
+    }
+    return summary;
+  }
+  function remove(id) {
+    reads.revoke();
+    resetReport();
+    attached.delete(id);
+    if (lesson?.id!==id) return;
+    player().endClip();
+    refresh();
+  }
+  byId('cuePick').onclick=()=>picker.click();
+  picker.onchange=()=>{
+    const file=picker.files[0];
+    picker.value='';
+    if (file) load(file);
+  };
+  byId('cueRemove').onclick=()=>remove(lesson?.id);
+  byId('repeatStop').onclick=()=>player().endClip();
+  byId('cuePrev').onclick=()=>{page--;paint();};
+  byId('cueNext').onclick=()=>{page++;paint();};
+  byId('cueCurrent').onclick=()=>{
+    if (playing<0) return;
+    search.value='';
+    hits=index.find();
+    page=Math.floor(playing/pageSize);
+    paint();
+    rows.get(playing)?.querySelector('button')?.focus();
+  };
+  byId('cueSave').onclick=()=>{
+    const md=cueReport(cues,search.value,'md');
+    downloadFile('studyloop-excerpt.md',md+'\n','text/markdown;charset=utf-8');
+  };
+  byId('cueMake').onclick=()=>{
+    quiz.hidden=!quiz.hidden;
+    byId('cueMake').setAttribute('aria-expanded',String(!quiz.hidden));
+    if (!quiz.hidden) {
+      player().pause();
+      words.focus();
+    }
+  };
+  function makeQuiz(download) {
+    problem.hidden=true;
+    try {
+      const terms=words.value.split('\n').map(s=>s.trim()).filter(Boolean);
+      const questions=captionQuestions(cues,terms);
+      if (download) exportExercises(questions);
+      else {
+        player().endClip();
+        player().pause();
+        practice(questions);
+      }
+    } catch(error) {
+      problem.hidden=false;
+      problem.textContent=error.message;
+    }
+  }
+  words.oninput=()=>{problem.hidden=true;};
+  byId('cuePractice').onclick=()=>makeQuiz(false);
+  byId('cueBank').onclick=()=>makeQuiz(true);
+  search.oninput=filter;
+  return {attach,time,repeat,show,load,remove,pair,resetReport,clear:()=>{reads.revoke();attached.clear();resetReport();}};
+}
+
 // app/ui
 function openStorage() {
   try {
@@ -2066,7 +2757,12 @@ function startApp() {
     } catch(error) { warn(error); return false; }
   }
   const chooseFiles = ()=>byId('mediaPicker').click();
+  const listening = createListening(()=>player,questions=>{
+    const {track}=context();
+    if (track) practice.request(questions,'原句填空',false,{id,shelf,name:track.name,next:null});
+  });
   const player = createPlayer({
+    onTime:listening.time, onRepeat:listening.repeat,
     progress:(ref,pos,duration,end)=>change(s=>recordPosition(s,ref,pos,duration,end),()=>updateMarks(ref)),
     ended:lessonEnded,
     chooseFiles,
@@ -2086,6 +2782,7 @@ function startApp() {
     onRestore:()=>{
       imports.revoke();
       sources.clear();
+      listening.clear();
       player.release();
       practice.reset();
       shelf = db.get().current.shelf;
@@ -2131,6 +2828,11 @@ function startApp() {
   function route() {
     const key = location.hash.slice(1);
     if (key==='math') return practice.request(builtInBanks[1].questions,builtInBanks[1].name,true);
+    if (key==='listen') {
+      navigate('learn');
+      if (page==='learn') listening.show();
+      return;
+    }
     navigate(tabs.has(key)?key:'learn');
   }
   byId('brand').onclick = event=>{ event.preventDefault(); navigate('learn'); };
@@ -2223,6 +2925,7 @@ function startApp() {
   }
   function openLesson(auto=false) {
     const {track} = context();
+    listening.attach(track);
     player.open(track,sources.get(id),db.get().marks[id],db.get().settings.rate,auto);
     renderQueue();
     updateRules();
@@ -2253,6 +2956,7 @@ function startApp() {
         if (s.current.local===track.id) s.current.local=s.media[at]?.id || s.media[at-1]?.id || '';
       });
       sources.delete(track.id);
+      listening.remove(track.id);
       if (id===track.id) { id=db.get().current.local; openLesson(); }
       else {renderQueue();updateRules();}
     });
@@ -2280,15 +2984,24 @@ function startApp() {
     if (shelf!==origin.shelf || id!==origin.id) return notifyUser('队列已切换，可手动选择下一讲');
     if (origin.next && context().next?.id===origin.next) select(shelf,origin.next,true);
   }
-  async function importMedia(fileList) {
-    if (importing || !fileList.length) return;
-    if (fileList.length>MAX_MEDIA) return notifyUser('每次最多导入 200 个音视频文件');
+  async function importMedia(files) {
+    if (importing || !files.length) return;
+    const fileList=files.filter(file=>!SUBTITLE_TYPE.test(file.name));
+    const subtitles=files.filter(file=>SUBTITLE_TYPE.test(file.name));
+    if (subtitles.length>MAX_MEDIA || fileList.length>MAX_MEDIA) return notifyUser('一次最多选 200 个音视频文件和 200 份字幕');
+    if (!fileList.length && subtitles.length===1) return listening.load(subtitles[0]);
+    if (!fileList.length && (!local() || !tracks().length)) return notifyUser('请先在「本地课程」选择一讲，或者同时选择音视频和同名字幕。');
     const active = imports.issue();
     const fresh = new Map(), entries = [];
     importing = true;
     byId('addMedia').disabled = true;
     player.pause();
     try {
+      if (!fileList.length) {
+        const summary=await listening.pair(tracks(),subtitles);
+        if (active() && summary) notifyUser(summary);
+        return;
+      }
       for (const file of orderMedia(fileList)) {
         const entry = await mediaEntry(file);
         if (!active()) return;
@@ -2303,13 +3016,17 @@ function startApp() {
       });
       if (!active()) return;
       for (const [key,file] of fresh) sources.set(key,file);
+      listening.resetReport();
       if (page==='learn') {
         player.pause();
         shelf = 'local';
         id = db.get().current.local;
         openLesson();
       }
-      notifyUser('已关联 ' + fresh.size + ' 个音视频，重复项已合并');
+      const prefix='已关联 '+fresh.size+' 个音视频';
+      if (!subtitles.length) return notifyUser(prefix+'，重复项已合并');
+      const summary=await listening.pair(db.get().media,subtitles);
+      if (active()) notifyUser(prefix+'。'+(summary || '已切换选择，请重新选择字幕。'));
     } catch(error) { notifyUser(error.message); }
     finally { importing=false;byId('addMedia').disabled=false; }
   }
@@ -2322,7 +3039,9 @@ function startApp() {
   for (const name of ['drop','dragover']) document.addEventListener(name,event=>{
     if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    if (name==='drop' && page==='learn' && !byId('popup').open) importMedia(event.dataTransfer.files);
+    if (name==='drop' && page==='learn' && !byId('popup').open) {
+      importMedia(Array.from(event.dataTransfer.files));
+    }
   });
   for (const item of byId('shelves').querySelectorAll('button')) {
     item.onclick = ()=>{

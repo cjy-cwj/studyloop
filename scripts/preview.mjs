@@ -10,6 +10,7 @@ const files=new Map([
   ['/app/player.mjs','app/player.mjs'],
   ['/app/dom.mjs','app/dom.mjs'],
   ['/app/art.mjs','app/art.mjs'],
+  ['/lib/captions.mjs','lib/captions.mjs'],
   ['/lib/queue.mjs','lib/queue.mjs']
 ]);
 const server=createServer(async(req,res)=>{

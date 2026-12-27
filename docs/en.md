@@ -6,6 +6,22 @@ Play a local course, pause for practice, or watch a worked answer before the nex
 
 ![Local playlist and follow-up options](course.jpg)
 
+## Replay one line
+
+Open [the transcript panel](https://cjy-cwj.github.io/studyloop/#listen). The sample lessons are silent cards. Load your own recording and choose one UTF-8 `.srt` or `.vtt` file in **逐句复听** to hear the original audio. Use **选字幕** or drop the caption file separately. A search matches every word in one cue, ignoring case and width. Selecting text seeks and pauses. **复听** plays the cue 1, 2, 3 or 5 times, then pauses at the previous position. This also works at the end of the lesson without advancing the queue. Moving the slider exits replay.
+
+**导出摘录** exports all matching cues and their timestamps to a local Markdown file. Caption files are kept in memory only until reload or removal. Each file is limited to 1 MiB and 5,000 cues, with up to 5 MiB per page. The app does not transcribe audio. To search a file from the command line, try `node bin/studyloop.mjs --captions examples/intro.vtt --find "Setup.md" --format json`. Each match includes `startMs`, `endMs` and `text`.
+
+You can also select recordings and matching subtitles together. A batch pairs unambiguous file stems, ignoring case. Duplicate matches, missing stems and already attached captions are skipped with an explanation. Select a single subtitle to replace the current lesson's captions.
+
+## Turn a transcript into a quiz
+
+Select **用字幕出题**. Enter two to eight exact words, one per line, from different sentences. Each word becomes the missing part of one original sentence. The choices are the supplied words. The answer includes the original line and the time range. Choose **开始自测** to practice or **下载题库** to save a reusable JSON bank. The bank contains answers and source lines. Answering the questions records the relevant lines in your local practice history.
+
+```sh
+node bin/studyloop.mjs --captions examples/intro.vtt --term "磁盘" --term "大小写" --term "Setup.md" --format json
+```
+
 ## First practice session
 
 Use **课程** for the playlist, **练习** for question banks and **错题本** for review. Select **自动讲解答案** to show answers after each lesson, **先做随堂题** to try them yourself, or **连播下一讲** to play continuously.

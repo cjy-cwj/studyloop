@@ -1,12 +1,16 @@
 # StudyLoop 学练助手
 
-把本地课程和练习放在一起。播完一讲就做两道题，或让 StudyLoop 展示解法、继续下一讲。亲自答错的题会自动进错题本。
+导入课程录音和同名字幕，按关键词找到没听清的一句。把想记住的词填进去，StudyLoop 会用原句出题，答错的题留到下次重练。
 
-[打开示例课](https://cjy-cwj.github.io/studyloop/) · [直接看口算演示](https://cjy-cwj.github.io/studyloop/#math) · [下载离线网页](https://github.com/cjy-cwj/studyloop/releases/latest/download/StudyLoop.html) · [下载 Skill](https://github.com/cjy-cwj/studyloop/releases/latest/download/studyloop-skill.zip) · [English](docs/en.md)
+[试试字幕自测](https://cjy-cwj.github.io/studyloop/#listen) · [打开课程](https://cjy-cwj.github.io/studyloop/) · [直接看口算演示](https://cjy-cwj.github.io/studyloop/#math) · [下载离线网页](https://github.com/cjy-cwj/studyloop/releases/latest/download/StudyLoop.html) · [下载 Skill](https://github.com/cjy-cwj/studyloop/releases/latest/download/studyloop-skill.zip) · [English](docs/en.md)
 
 [![三节文件管理示例课，右侧可以设置每讲结束后做什么](docs/course.jpg)](https://cjy-cwj.github.io/studyloop/)
 
 ## 先试一次
+
+想先做三道题，打开[字幕自测](https://cjy-cwj.github.io/studyloop/#listen)，在示例课程第一讲点「用字幕出题」再点「开始自测」。示例课只有画面，复听原声时请换成自己的音视频和字幕。
+
+想试试连播、讲解和批改，可以按下面三步操作。
 
 1. 打开示例课，在「每讲结束后」选「自动讲解答案」，点播放。第一讲用 24 秒解释为什么 `Guide.md` 和 `guide.md` 可能撞名。
 2. 看完两道随堂题的解析，播放器会进入第二讲。想自己作答就改选「先做随堂题」。
@@ -23,6 +27,7 @@
 | 你手里的材料 | 怎么用 |
 | --- | --- |
 | 课程视频、录音 | 在课程页多选或拖入。每次添加的文件按名称自然排序，可调 0.75 到 2 倍速。 |
+| SRT 或 WebVTT 字幕 | 与同名音视频一起选择可自动配对。也可以选中一讲，展开「逐句复听」，单独选择或拖入一份字幕。 |
 | 表格题库 | 复制表格到「导入题库」，或选择 UTF-8 的 CSV、TSV、JSON 文件。可先试[五题模板](examples/课后练习.csv)。 |
 | 只有算式 | 粘贴[每行一道的文本](examples/math.txt)，支持小数、分数、括号、百分号和四则运算。 |
 | 做完的一张答题纸 | 在题库旁点「批量批改」，每行一个答案或粘贴等长的 JSON 数组。可下载 Markdown 报告和错题 JSON。 |
@@ -32,6 +37,24 @@
 算式可以留空答案，程序按分数精确计算。遇到算术选择题，只有一个选项匹配时才会选它。普通文字题按自带参考答案批改。自动演示、看解法和跳过均不计分。详见[题库格式、匹配和容量限制](docs/banks.md)。
 
 [![12 × (8 − 3) 的逐步解法，右侧显示演示计数](docs/walkthrough.jpg)](https://cjy-cwj.github.io/studyloop/#math)
+
+## 再听刚才那句话
+
+[打开逐句复听](https://cjy-cwj.github.io/studyloop/#listen)。切换到示例课程第一讲，搜 `磁盘 大小写`。两个词都出现在第 8 秒那句，另两句会暂时隐藏。内置示例只有画面，使用自己的音视频时可听原声。
+
+- **点时间或文字**跳到句首并暂停，点播放即可从这里接着学。
+- **点复听**可选 1、2、3 或 5 遍。听完或点「退出复听」都会回到原位置并暂停。即使最后一句覆盖片尾，也不会触发下一讲或随堂题。拖动进度条会退出复听并移动断点。
+- **导出摘录**把所有匹配的字幕和时间点保存到 `studyloop-excerpt.md`，包括其他页的匹配项。可用 Markdown 编辑器打开。个人字幕和摘录请留在本机。
+
+本地课程可手动配一份 UTF-8 的 `.srt` 或 `.vtt`，例如[示例字幕](examples/intro.vtt)。每份最多 1 MiB、5000 句，每句最多 2000 个 UTF-16 码元。当前页的字幕合计最多 5 MiB。整份字幕只在本页暂存，刷新后需重新选择。自测作答涉及的原句会随练习记录进入本地备份。请自行核对音视频和字幕的版本。小于 0.2 秒的片段可定位，复听需要更长的片段。详见[字幕用法和限制](docs/captions.md)。
+
+## 让字幕变成自测题
+
+在第一讲的「逐句复听」里点「用字幕出题」。三个预填词是 `磁盘`、`大小写` 和 `Setup.md`。点「开始自测」，第一题会问“Guide.md 和 guide.md，只有第一个字母的____不同。”答完能看到原句和时间。
+
+换成自己的课程时，从不同句子中挑 2 至 8 个词，每行写一个，字母大小写要和原句一致。出题会查找整讲字幕。每个词用一道题，每道题用一句原话，选项来自你填的词。有的词找不到、出现位置太少或缺少上下文时，程序会告诉你该换哪个词。
+
+点「下载题库」可得到含答案和解析的 JSON，供 StudyLoop 重练或用 [DeskRelay Kit](https://cjy-cwj.github.io/deskrelay-skills/kit/) 生成空白试卷。自测作答会把相关题目和原句保存在本机，备份时请注意隐私。
 
 ## 离线使用和隐私
 
@@ -49,6 +72,8 @@
 node bin/studyloop.mjs examples/math.txt --format md
 node bin/studyloop.mjs examples/math.txt --answers examples/answers.json --format json
 node bin/studyloop.mjs examples/math.txt --answers examples/answers.json --format review
+node bin/studyloop.mjs --captions examples/intro.vtt --find "磁盘 大小写" --format md
+node bin/studyloop.mjs --captions examples/intro.vtt --term "磁盘" --term "大小写" --term "Setup.md" --format json
 ```
 
 下载 [studyloop-skill.zip](https://github.com/cjy-cwj/studyloop/releases/latest/download/studyloop-skill.zip)，解压后保留 `studyloop/SKILL.md` 和旁边的目录。可以放到 Codex 项目的 `.agents/skills/studyloop/`，或按支持 `SKILL.md` 的工具所用目录安装。其他环境可直接运行包里的 `scripts/studyloop.mjs`。不要把整个 ZIP 当作浏览器扩展加载。

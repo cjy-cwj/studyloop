@@ -20,6 +20,7 @@ Make changes in `lib/`, `app/`, `bin/` or `scripts/`. The build bundles named ex
 - Keep solution previews separate from scored responses. Test a second click, skipping, and an empty answer.
 - For changes to imports or storage, add a valid example, a malformed example, and a round trip. A storage failure must not erase an earlier successful save.
 - For playback changes, test pause, resume, switching away and a file that cannot be decoded.
+- For subtitle changes, run the media checks with the tab visible. Verify a line that overlaps the media end, a manual seek, an interrupted replay and a return to an earlier position. Report the smallest synthetic cue that shows the issue. Keep private recordings and transcripts local.
 - Use text nodes for imported data. The offline page must work without a network connection.
 
 A useful pull request describes the observable behavior, the input used and the checks performed.

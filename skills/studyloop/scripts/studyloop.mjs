@@ -358,18 +358,199 @@ function renderReport(report,format='text') {
   return lines.join('\n');
 }
 
+// lib/captions
+// Treat captions as local text. No browser track loader, external styles or HTML.
+const CAPTION_LIMIT = 1024 * 1024;
+const MAX_CUES = 5000;
+
+function timestamp(part) {
+  const m = /^(?:(\d{1,3}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/u.exec(part);
+  if (!m) return NaN;
+  return ((+(m[1] || 0)*60 + +m[2])*60 + +m[3])*1000 + +m[4];
+}
+
+function cueLabel(value) {
+  const ms = Math.max(0,Math.round(value));
+  const fields = [Math.floor(ms/60000)%60,Math.floor(ms/1000)%60];
+  if (ms>=3600000) fields.unshift(Math.floor(ms/3600000));
+  return fields.map(n=>String(n).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0');
+}
+
+function captionText(value) {
+  const entities = {amp:'&',lt:'<',gt:'>',nbsp:' ',quot:'"',apos:"'"};
+  return value
+    .replace(/<\/?(?:b|i|u|c|ruby|rt|v|lang)(?:[ .\t][^<>\n]{0,120})?>/giu,'')
+    .replace(/<(?:\d{1,3}:)?\d\d:\d\d\.\d{3}>/gu,'')
+    .replace(/&(amp|lt|gt|nbsp|quot|apos);/gu,(_,name)=>entities[name])
+    .replace(/\s+/gu,' ').trim();
+}
+
+// Times stay in integer milliseconds until the player seeks.
+function parseCaptions(input) {
+  if (typeof input !== 'string') throw Error('请提供 UTF-8 字幕文本');
+  if (input.length>CAPTION_LIMIT || new TextEncoder().encode(input).length>CAPTION_LIMIT) throw Error('字幕最多 1 MiB');
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u.test(input)) throw Error('字幕含有控制字符，请另存为 UTF-8 文本');
+  const raw = input.replace(/^\uFEFF/u,'').replace(/\r\n?/gu,'\n').trim();
+  const blocks = raw.split(/\n(?:[ \t]*\n)+/u);
+  const vtt = /^WEBVTT(?:[ \t\n]|$)/u.test(raw);
+  if (vtt) {
+    if (blocks[0].includes('-->')) throw Error('WEBVTT 文件头和第一句之间需要空行');
+    blocks.shift();
+  }
+  const cues = [];
+  for (let i=0;i<blocks.length;i++) {
+    const fail = reason => { throw Error('第 '+(i+1)+' 段字幕'+reason); };
+    const block = blocks[i].trim();
+    if (!block) continue;
+    if (vtt && (/^NOTE(?:[ \t\n]|$)/u.test(block) || /^(?:STYLE|REGION)(?:\n|$)/u.test(block))) continue;
+    const lines = block.split('\n');
+    const at = lines[0].includes('-->') ? 0 : 1;
+    if (at && !vtt && !/^\d+$/u.test(lines[0].trim())) fail('缺少时间行或序号');
+    const line = lines[at]?.trim() || '';
+    const timing = /^(\S+)[ \t]+-->[ \t]+(\S+)(?:[ \t]+(.*))?$/u.exec(line);
+    if (!timing || timing[3]?.includes('-->')) fail('时间行无效，请使用 00:00:01,000 --> 00:00:03,000');
+    const startMs = timestamp(timing[1]), endMs = timestamp(timing[2]);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) fail('时间无效，请检查分、秒和三位毫秒');
+    if (endMs<=startMs) fail('结束时间必须晚于开始时间');
+    const body = lines.slice(at+1).join('\n');
+    if (/^[ \t]*\d[\d:,.]*[ \t]+-->/mu.test(body)) fail('和下一段之间需要空行');
+    const text = captionText(body);
+    if (!text) fail('缺少文字');
+    if (text.length>2000) fail('文字过长，单段最多 2000 个字符');
+    cues.push({startMs,endMs,text});
+    if (cues.length>MAX_CUES) throw Error('最多导入 5000 句字幕');
+  }
+  if (!cues.length) throw Error('没有找到可用字幕，请选择 SRT 或 WebVTT 文件');
+  return cues.sort((a,b)=>a.startMs-b.startMs);
+}
+
+const normalizeCue = s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+
+function cueIndex(cues) {
+  const searchable = cues.map(c=>normalizeCue(c.text));
+  // A later, shorter cue may finish while an older line is still active.
+  const lastEnd = [];
+  for (const cue of cues) lastEnd.push(Math.max(lastEnd.at(-1) || 0,cue.endMs));
+  function active(ms) {
+    if (!Number.isFinite(ms) || ms<0) return -1;
+    let lo=0, hi=cues.length;
+    while (lo<hi) {
+      const mid = (lo+hi)>>>1;
+      if (cues[mid].startMs<=ms) lo=mid+1; else hi=mid;
+    }
+    for (let i=lo-1;i>=0 && ms<lastEnd[i];i--) if (ms<cues[i].endMs) return i;
+    return -1;
+  }
+  function find(query='') {
+    if (typeof query !== 'string' || query.length>128) throw Error('字幕搜索词最多 128 个字符');
+    const keys = normalizeCue(query).split(' ').filter(Boolean);
+    const hits = [];
+    searchable.forEach((s,i)=>{ if(keys.every(t=>s.includes(t))) hits.push(i); });
+    return hits;
+  }
+  return {active,find};
+}
+
+function cueReport(cues,query='',format='text') {
+  const matches = cueIndex(cues).find(query).map(i=>cues[i]);
+  if (format==='json') return JSON.stringify({total:cues.length,matched:matches.length,cues:matches},null,2);
+  if (!['text','md'].includes(format)) throw Error('字幕只支持 text、md、json');
+  const md = format==='md';
+  const header = '字幕摘录 · '+matches.length+' / '+cues.length+' 句';
+  const lines = matches.map(c=>{
+    const range = cueLabel(c.startMs)+' – '+cueLabel(c.endMs);
+    if (!md) return range+'  '+c.text;
+    const safe = c.text.replace(/[\\`*_[\]~<>|&!]/gu,'\\$&');
+    return '- **'+range+'**  '+safe;
+  });
+  return [(md?'# ':'')+header,'',...lines].join('\n').trimEnd();
+}
+
+function cueClip(cue,duration,count) {
+  if (![1,2,3,5].includes(count)) throw Error('请选择复听次数');
+  if (!Number.isFinite(duration) || duration<=0) throw Error('等音视频加载完成后再复听');
+  const start=cue.startMs/1000, end=Math.min(duration,cue.endMs/1000);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start<0 || start>=duration) throw Error('这句超出了课程时长，请核对字幕');
+  if (end-start<0.199999) throw Error('这句不足 0.2 秒，请用时间按钮定位');
+  return {start,end,count,pass:1};
+}
+
+// lib/cloze
+// Match the exact words supplied by the learner. Keep the original cue as
+// the answer explanation and never invent a missing line or a distractor.
+function captionQuestions(cues,terms) {
+  if (!Array.isArray(terms) || terms.length<2 || terms.length>8) throw Error('请选择 2 至 8 个词，每行写一个');
+  const words=terms.map((raw,i)=>{
+    const word=typeof raw==='string'?raw.trim().normalize('NFC'):'';
+    if (!word || word.length>60 || !word.isWellFormed() || /[\0-\x1f\x7f-\x9f]/u.test(word) || !/[\p{L}\p{N}]/u.test(word)) {
+      throw Error('第 '+(i+1)+' 个词需要包含文字或数字，最长 60 个字符');
+    }
+    return word;
+  });
+  const folded=words.map(w=>w.normalize('NFKC').toLowerCase());
+  for (let i=0;i<words.length;i++) {
+    for (let j=0;j<i;j++) {
+      if (folded[i].includes(folded[j]) || folded[j].includes(folded[i])) throw Error('第 '+(j+1)+' 和第 '+(i+1)+' 个词重复或互相包含，请换一个词');
+    }
+  }
+
+  const source=cues.map(c=>c.text.normalize('NFC'));
+  const choices=words.map((word,i)=>{
+    const matches=[];
+    for (let j=0;j<source.length;j++) {
+      const text=source[j];
+      if (!text.includes(word) || text.length>540 || text.includes('____')) continue;
+      const rest=text.replaceAll(word,'');
+      if (!/[\p{L}\p{N}]/u.test(rest) || rest.toLowerCase().includes(word.toLowerCase())) continue;
+      matches.push(j);
+    }
+    if (!matches.length) throw Error('第 '+(i+1)+' 个词找不到合适的原句。请核对大小写，选有上下文的短句');
+    return matches;
+  });
+  // If two words share a line, try to move the earlier choice to another
+  // matching cue before asking the learner to pick different words.
+  const used = new Map();
+  function fit(i,tried) {
+    for (const row of choices[i]) {
+      if (tried.has(row)) continue;
+      tried.add(row);
+      if (!used.has(row) || fit(used.get(row),tried)) {
+        used.set(row,i);
+        return true;
+      }
+    }
+    return false;
+  }
+  for (let i=0;i<words.length;i++) {
+    if (!fit(i,new Set())) throw Error('找不到足够多的不同原句。请从另一句字幕选词，每句只出一题');
+  }
+  const blanks = [...used.entries()].sort(([a],[b])=>a-b);
+  const items=blanks.map(([row,i])=>{
+    const cue=cues[row], original=source[row], word=words[i];
+    const when=cueLabel(cue.startMs);
+    const question='根据 '+when+' 的字幕补全原句。'+original.replaceAll(word,'____');
+    const explanation='原句（'+when+' – '+cueLabel(cue.endMs)+'）'+original;
+    return {question,answer:LETTERS[i],options:words.slice(),explanation};
+  });
+  return validateBank(items);
+}
+
 import { createReadStream } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const version = '0.1.0';
+const version = '0.2.0';
 const help = `StudyLoop ${version}
   node studyloop.mjs BANK [--answers FILE] [--format text|md|json|review]
+  node studyloop.mjs --captions FILE [--find WORDS] [--format text|md|json]
+  node studyloop.mjs --captions FILE --term WORD --term WORD [--term WORD] --format json
   node studyloop.mjs --help
   node studyloop.mjs --version
 
 BANK 为 UTF-8 CSV、TSV、JSON 或每行一个算式的文本。
 --answers 接受等长 JSON 数组或每行一个作答的文本。空行 / null 表示跳过。
 --format review 只导出答错的题，全部答对时 questions 为空。
+--captions 读取 UTF-8 SRT 或 WebVTT，--find 按同一句中所有关键词匹配。可用 - 表示标准输入。
+--term 指定 2 至 8 个字幕原词，为每个词选一句字幕，输出可导入的选择题 JSON。
 任一文件名可用 - 从标准输入读取。结果写到标准输出，文件不会被修改。`;
 
 async function readInput(name) {
@@ -389,11 +570,23 @@ async function main() {
   const {values,positionals} = parseArgs({
     allowPositionals:true, strict:true, options:{
       help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},
+      captions:{type:'string'},find:{type:'string'},term:{type:'string',multiple:true},
       answers:{type:'string',short:'a'},format:{type:'string',short:'f',default:'text'}
     }
   });
   if (values.help) return help;
   if (values.version) return version;
+  if (values.captions!==undefined) {
+    if (!values.captions || positionals.length || values.answers!==undefined) throw Error('字幕模式请只指定一个字幕文件，不可同时指定题库或作答');
+    if (!['text','md','json'].includes(values.format)) throw Error('字幕只支持 text、md、json');
+    if (values.term) {
+      if (values.format!=='json' || values.find!==undefined) throw Error('字幕出题请使用 --format json，不可同时使用 --find');
+      const items=captionQuestions(parseCaptions(await readInput(values.captions)),values.term);
+      return JSON.stringify({questions:items.map(sourceQuestion)},null,2);
+    }
+    return cueReport(parseCaptions(await readInput(values.captions)),values.find,values.format);
+  }
+  if (values.find!==undefined || values.term) throw Error('请使用 --captions 指定字幕文件');
   if (positionals.length!==1 || !positionals[0]) throw new Error('请指定一个题库文件。用 --help 查看用法');
   if (!['text','md','json','review'].includes(values.format)) throw new Error('可选格式为 text、md、json、review');
   if (values.answers==='' || values.format==='review' && !values.answers) throw new Error('请使用 --answers 指定作答文件');

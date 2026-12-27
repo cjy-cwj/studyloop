@@ -254,4 +254,68 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 #page-practice,#page-review{min-width:0}
 .action-row .button{white-space:normal;max-width:100%}
 @media(max-width:480px){.bank-actions .button{padding:9px 5px}.bank-row .icon-btn{width:30px}.practice-card .badge-row{margin-bottom:13px}.metric{padding:12px}.metric strong{font-size:25px}.playline .time{letter-spacing:0}.bank-open h2{font-size:16px}}
+.listen,.listen-bar{margin-top:18px}
+.pair-report{margin-top:15px;padding:13px 16px;border-radius:12px;background:#fff2dc;color:#78421d;font-size:14px;overflow-wrap:anywhere}
+.pair-report summary{font-weight:600;cursor:pointer}
+.pair-report p{margin:9px 0;color:inherit}
+.pair-report ul{max-height:164px;overflow:auto;margin:0;padding:0 0 0 20px}
+.listen.panel{border-radius:16px;padding:0 19px}
+.listen summary,.listen-bar,.cue-tools,.cue-utils,.cue-row,.cue-attach,.cue-pages{display:flex;align-items:center;gap:12px}
+.listen summary{list-style:none;cursor:pointer;min-height:57px;color:var(--pine)}
+.listen summary::-webkit-details-marker{display:none}
+.listen summary .ico:last-child{margin-left:auto;width:16px}
+.listen[open] summary .ico:last-child{transform:rotate(90deg)}
+.listen summary .small{font-size:13px}
+.listen .small{overflow-wrap:anywhere}
+.listen-bar{background:var(--pine);padding:15px 19px;color:white;border-radius:15px;justify-content:space-between}
+.listen-bar>div{min-width:0}
+.listen-bar strong{font-size:13px;color:var(--accent);display:block;margin-bottom:4px}
+.listen-bar span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.listen-bar .outline{background:transparent;color:white;border-color:#b2ceb9}
+.listen-bar .outline:hover{background:#ffffff1e}
+.cue-attach{padding-bottom:16px;flex-wrap:wrap}
+#cueInfo{flex:1 0 150px}
+.cue-tools{padding:2px 0 10px}
+.cue-tools input{flex:1;min-width:0;font-size:15px;padding:8px 12px}
+.cue-tools select{width:104px;flex-shrink:0}
+.listen .link{font-size:14px;min-height:32px}
+.cue-utils{flex-wrap:wrap;gap:4px 16px;margin-bottom:7px}
+.cue-utils .small{margin-right:auto}
+.cue-list{display:grid;gap:3px}
+.cue-row{position:relative;padding:5px 8px 5px 13px;gap:8px;border-radius:11px}
+.cue-row:hover{background:var(--soft)}
+.cue-row[aria-current]{background:#f1f7e1}
+.cue-row[aria-current]::before{content:'';position:absolute;left:0;width:3px;top:12px;bottom:12px;background:#6f913b;border-radius:2px}
+.cue-row.heard{background:#e6f2cf}
+.cue-jump{display:flex;align-items:baseline;gap:13px;text-align:left;flex:1;line-height:1.6;min-height:40px;padding:8px 0}
+.cue-clock{font:13px/1.6 Consolas,monospace;color:var(--pine);font-variant-numeric:tabular-nums}
+.cue-text{font-size:14px;min-width:0;overflow-wrap:anywhere}
+.cue-jump:enabled:hover .cue-text{text-decoration:underline;text-underline-offset:3px}
+.cue-row .button{min-height:35px;padding:7px 11px;gap:6px;font-size:13px}
+.cue-row .button .ico{width:16px;height:16px}
+.cue-pages{justify-content:center;gap:24px;padding:10px 0 0}
+.cue-empty{padding:14px 0;text-align:center}
+.cue-exercise{background:var(--soft);padding:16px;border-radius:13px;margin:4px 0 12px}
+.cue-exercise>p{margin-top:7px}
+.cue-exercise textarea{width:100%;display:block;min-height:90px;margin:12px 0;line-height:1.45;font-size:16px}
+.cue-quiz-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cue-quiz-actions .button{font-size:14px;padding:8px 13px}
+#cueMake[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+#cueHelp{padding:12px 0 18px}
+#cueWarning{margin:0 0 14px}
+@media(max-width:620px){
+  .listen.panel{padding:0 13px}
+  .listen summary{gap:7px}
+  .listen summary .small{font-size:12px}
+  .listen-bar{align-items:flex-start;padding:13px;gap:9px}
+  .listen-bar .button{font-size:12px;padding:7px 9px}
+  .cue-tools input{font-size:16px;width:100%}
+  .cue-tools select{width:94px}
+  .cue-tools{gap:8px}
+  .cue-row{padding:6px 4px 6px 10px;align-items:flex-start}
+  .cue-jump{flex-direction:column;gap:2px;padding:1px 0 4px}
+  .cue-row .button{padding:7px 9px;margin-top:5px}
+  .cue-row .button .ico{display:none}
+  .cue-utils{gap:4px 12px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
