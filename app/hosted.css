@@ -1,0 +1,8 @@
+.foot .site-tools{align-items:baseline;justify-content:center;gap:0 20px}
+.site-tools a,.site-tools summary{padding-block:9px;cursor:pointer;white-space:nowrap}
+.site-tools summary{width:fit-content}
+.site-tools details .inline{gap:0 18px}
+@media(max-width:640px){
+  .foot .site-tools{justify-content:flex-start}
+  .foot .site-tools details[open]{flex-basis:100%}
+}

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { Script } from 'node:vm';
 import { makeZip } from '../scripts/archive.mjs';
+import { pageScript, downloadLinks } from '../scripts/web-page.mjs';
 
 const get = name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 test('offline HTML has exactly one integrity-bound script and no remote resource dependency',()=>{
@@ -19,6 +20,25 @@ test('offline HTML has exactly one integrity-bound script and no remote resource
   assert.doesNotMatch(js,/\b(?:fetch|eval|Function|XMLHttpRequest|WebSocket)\s*\(|\binnerHTML\s*=/u);
   assert.doesNotMatch(source,/@@[A-Z]+@@/u);
   assert.doesNotThrow(()=>new Script(js));
+});
+
+test('hosted links are static and pinned to the current version, while offline bytes stay independently verifiable',()=>{
+  const version=JSON.parse(get('package.json')).version;
+  const links=downloadLinks(version);
+  for(const file of ['StudyLoop.html','studyloop-skill.zip']){
+    assert.ok(links.includes('href="https://github.com/cjy-cwj/studyloop/releases/download/v'+version+'/'+file+'"'));
+    assert.ok(links.includes('href="./'+file+'" download'));
+  }
+  assert.doesNotMatch(links,/src=|<script|onclick|\/latest\//iu);
+  assert.throws(()=>downloadLinks('bad/tag'));
+  const raw=get('app/ui.mjs').replaceAll('\r\n','\n');
+  const offline=pageScript(raw,false),web=pageScript(raw,true);
+  const start=offline.indexOf('function startApp()');
+  assert.ok(start>=0);
+  assert.ok(get('StudyLoop.html').replaceAll('\r\n','\n').includes(offline.slice(start).trim()));
+  assert.doesNotMatch(web,/site-tools|@standalone|location.hostname/u);
+  assert.throws(()=>pageScript(web,false));
+  assert.throws(()=>pageScript(raw+raw,true));
 });
 
 test('all page-level controls have unique IDs and the expected navigation targets',()=>{

@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 import { makeZip } from './archive.mjs';
+import { pageScript, downloadLinks } from './web-page.mjs';
 
 const root = fileURLToPath(new URL('..',import.meta.url));
 const read = async name=>(await readFile(resolve(root,name),'utf8')).replaceAll('\r\n','\n');
@@ -36,16 +37,24 @@ async function pack(files) {
 }
 const html = (await read('app/page.html')).replaceAll('@@VERSION@@',version);
 const css = await read('app/style.css');
-const script = await pack(['lib/arithmetic','lib/questions','lib/parts','lib/zip','lib/session','lib/report','lib/queue','lib/store','lib/recovery','lib/captions','lib/transcripts','lib/cloze',
+const hostedCss = css+'\n'+await read('app/hosted.css');
+const bundled = await pack(['lib/arithmetic','lib/questions','lib/parts','lib/zip','lib/session','lib/report','lib/queue','lib/store','lib/recovery','lib/captions','lib/transcripts','lib/cloze',
   'app/lessons','app/art','app/dom','app/player','app/recovery-view','app/tools','app/practice','app/listening','app/ui']);
-const csp = "'sha256-"+createHash('sha256').update(script).digest('base64')+"'";
-const page = html.replace('@@SCRIPTS@@',csp).replace('@@STYLE@@',()=>'<style>\n'+css+'</style>')
-  .replace('@@APP@@',()=>'<script type="module">'+script+'</script>');
-const external = html.replace('@@SCRIPTS@@',"'self'").replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'")
+function inlinePage(js,links='') {
+  new Script("'use strict';\n"+js);
+  const csp = "'sha256-"+createHash('sha256').update(js).digest('base64')+"'";
+  return html.replace('@@DOWNLOADS@@',links).replace('@@SCRIPTS@@',csp)
+    .replace('@@STYLE@@',()=>'<style>\n'+(links ? hostedCss : css)+'</style>')
+    .replace('@@APP@@',()=>'<script type="module">'+js+'</script>');
+}
+const script=pageScript(bundled,false);
+const page=inlinePage(script);
+const hosted=inlinePage(pageScript(bundled,true),downloadLinks(version));
+const external = html.replace('@@DOWNLOADS@@','').replace('@@SCRIPTS@@',"'self'").replace("style-src 'unsafe-inline'", "style-src 'self' 'unsafe-inline'")
   .replace('@@STYLE@@','<link rel="stylesheet" href="studyloop.css">')
   .replace('@@APP@@','<script type="module" src="studyloop.js"></script>');
 await write('StudyLoop.html',page,true);
-await write('dist/site/index.html',page);
+await write('dist/site/index.html',hosted);
 await write('dist/site/StudyLoop.html',page);
 await write('dist/site/.nojekyll','');
 await write('dist/extension/studyloop.html',external);

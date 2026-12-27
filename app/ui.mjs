@@ -28,6 +28,7 @@ function openStorage() {
 
 function startApp() {
   for (const el of document.querySelectorAll('i[data-icon]')) el.replaceWith(ico(el.dataset.icon));
+  // @standalone-start
   if (location.protocol==='https:' && location.hostname==='cjy-cwj.github.io') {
     const tools = group('inline site-tools');
     for (const [label,file] of [['下载离线版','StudyLoop.html'],['下载 Skill','studyloop-skill.zip']]) {
@@ -38,6 +39,7 @@ function startApp() {
     }
     byId('saveBadge').after(tools);
   }
+  // @standalone-end
   const {db,temporary} = openStorage();
   const labels = [['learn','课程','learn'],['practice','练习','test'],['review','错题本','book']];
   const tabs = new Map(), sources = new Map(), imports = gate();
