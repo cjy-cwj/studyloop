@@ -36,8 +36,8 @@ async function pack(files) {
 }
 const html = (await read('app/page.html')).replaceAll('@@VERSION@@',version);
 const css = await read('app/style.css');
-const script = await pack(['lib/arithmetic','lib/questions','lib/session','lib/report','lib/queue','lib/store','lib/captions','lib/transcripts','lib/cloze',
-  'app/lessons','app/art','app/dom','app/player','app/tools','app/practice','app/listening','app/ui']);
+const script = await pack(['lib/arithmetic','lib/questions','lib/parts','lib/zip','lib/session','lib/report','lib/queue','lib/store','lib/recovery','lib/captions','lib/transcripts','lib/cloze',
+  'app/lessons','app/art','app/dom','app/player','app/recovery-view','app/tools','app/practice','app/listening','app/ui']);
 const csp = "'sha256-"+createHash('sha256').update(script).digest('base64')+"'";
 const page = html.replace('@@SCRIPTS@@',csp).replace('@@STYLE@@',()=>'<style>\n'+css+'</style>')
   .replace('@@APP@@',()=>'<script type="module">'+script+'</script>');
@@ -55,7 +55,7 @@ const cli = await read('bin/studyloop.mjs');
 if (!cli.includes("const version = '"+version+"';")) throw new Error('Update CLI version');
 const scriptPart = cli.replace(/^#![^\n]+\n/u,'')
   .replace(/^import \{[^{}]*\} from '(\.{1,2}\/[^']+)';\n/gmu,'');
-const raw = await pack(['lib/arithmetic','lib/questions','lib/report','lib/captions','lib/cloze']);
+const raw = await pack(['lib/arithmetic','lib/questions','lib/parts','lib/report','lib/queue','lib/store','lib/recovery','lib/captions','lib/cloze']);
 const helper = '#!/usr/bin/env node\n'+raw+'\n'+scriptPart;
 const output = 'skills/studyloop/';
 const skill = new Map();

@@ -89,6 +89,12 @@ function startApp() {
       navigate('practice');
       notifyUser('已导入「' + bank.name + '」，共 ' + bank.questions.length + ' 题');
     },
+    onMerge:before=>{
+      if (!before.marks[id] && db.get().marks[id]) openLesson();
+      else renderQueue();
+      onStats();
+      if (page==='practice' || page==='review') practice.render(page);
+    },
     onRestore:()=>{
       imports.revoke();
       sources.clear();
@@ -99,6 +105,7 @@ function startApp() {
       id = db.get().current[shelf];
       byId('storageWarning').hidden = !temporary;
       openLesson();
+      onStats();
       navigate('learn');
     }
   });
@@ -137,6 +144,11 @@ function startApp() {
   }
   function route() {
     const key = location.hash.slice(1);
+    if (key==='recover') {
+      navigate('learn');
+      if (page==='learn') dialogs.tryRecovery();
+      return;
+    }
     if (key==='math') return practice.request(builtInBanks[1].questions,builtInBanks[1].name,true);
     if (key==='listen') {
       navigate('learn');
@@ -389,7 +401,7 @@ function startApp() {
       renderQueue();
       onStats();
       player.speed(db.get().settings.rate);
-      if (page==='review') practice.render(page);
+      if (page==='review' || (page==='practice' && practice.atHome())) practice.render(page);
     } catch(error) { warn(error); }
   });
   window.addEventListener('pagehide',()=>player.flush());

@@ -2,7 +2,7 @@
 
 导入课程录音和同名字幕，按关键词找到没听清的一句。把想记住的词填进去，StudyLoop 会用原句出题，答错的题留到下次重练。
 
-[试试字幕自测](https://cjy-cwj.github.io/studyloop/#listen) · [打开课程](https://cjy-cwj.github.io/studyloop/) · [直接看口算演示](https://cjy-cwj.github.io/studyloop/#math) · [下载离线网页](https://github.com/cjy-cwj/studyloop/releases/latest/download/StudyLoop.html) · [下载 Skill](https://github.com/cjy-cwj/studyloop/releases/latest/download/studyloop-skill.zip) · [English](docs/en.md)
+[试试字幕自测](https://cjy-cwj.github.io/studyloop/#listen) · [试算两份备份](https://cjy-cwj.github.io/studyloop/#recover) · [打开课程](https://cjy-cwj.github.io/studyloop/) · [口算演示](https://cjy-cwj.github.io/studyloop/#math) · [离线网页](https://github.com/cjy-cwj/studyloop/releases/latest/download/StudyLoop.html) · [下载 Skill](https://github.com/cjy-cwj/studyloop/releases/latest/download/studyloop-skill.zip) · [English](docs/en.md)
 
 [![三节文件管理示例课，右侧可以设置每讲结束后做什么](docs/course.jpg)](https://cjy-cwj.github.io/studyloop/)
 
@@ -56,12 +56,22 @@
 
 点「下载题库」可得到含答案和解析的 JSON，供 StudyLoop 重练或用 [DeskRelay Kit](https://cjy-cwj.github.io/deskrelay-skills/kit/) 生成空白试卷。自测作答会把相关题目和原句保存在本机，备份时请注意隐私。
 
+## 换了设备，怎么接着练？
+
+在旧设备打开「学习数据」并下载备份。在新设备打开同一个入口，选择备份 JSON。预览会列出本机有多少条、备份有多少条，以及勾选后能新增多少条。
+
+- **只想取回错题**，只勾选「练习记录」，点「确认补入」。每条记录带着原题，题库没有一起带过来也能重练。已经做过的同一道题保留本机记录，次数不会累加。
+- **两边都在学**，可一起补回缺少的断点和题库。已有断点保留本机位置，同名或同编号的题库不会覆盖本机版本。要完整迁移到空白设备，包括当前选课和播放设置，可单独选择「改用整份备份替换…」。
+- **担心试错**，先[用两份示例试算](https://cjy-cwj.github.io/studyloop/#recover)。只选练习记录，已练题目从 1 道变为 3 道，第一讲仍从第 8 秒继续。示例不会写入你的学习记录。
+
+在「错题本」点「导出本组题目」可以带走能重练的 JSON。如果同一题有不同答案、题数较多或导出后文件太大，会出现分卷选项。可以下载一份，也可以下载完整 ZIP，解压后逐份导入。题库含答案，备份还含个人记录。[查看分卷、容量与冲突规则](docs/banks.md#容量与数据迁移)。
+
 ## 离线使用和隐私
 
 下载 `StudyLoop.html`，用新版浏览器直接打开。使用网页无需安装 Node.js、注册账号或填写 API 密钥。应用不会上传课程或题库，也不会向第三方课程平台发送进度、考勤或作答。
 
 - 音视频内容留在原处。重新打开页面后，选回原文件即可恢复断点。更改文件名、修改时间或文件内容可能需要作为新文件导入。支持的编码和连续播放能力取决于浏览器。
-- 记录存在当前浏览器的本地存储。在线版、离线版以及不同浏览器可能各自保存数据。移动 HTML、清理网站数据或升级前，先在「学习数据」下载备份。恢复会替换当前记录。
+- 记录存在当前浏览器的本地存储。在线版、离线版以及不同浏览器可能各自保存数据。移动 HTML、清理网站数据或升级前，先在「学习数据」下载备份。只有「确认替换全部」会用备份覆盖当前记录。
 - 备份包含文件名、题库和个人作答记录。请勿将备份、个人课程或原始答题纸上传到公开 Issue。涉及敏感材料时，优先使用下载的离线网页。
 
 ## 在终端或编程助手中使用
@@ -81,6 +91,12 @@ node bin/studyloop.mjs --captions examples/intro.vtt --term "磁盘" --term "大
 可以试试这个请求。
 
 > 用 $studyloop 批改这份自测和我的答案。逐步解释算错的题，把错题整理成能导回网页的 JSON。跳过的题单独列出。
+
+换设备前，可以在本地只读比较旧备份和本机当前导出的备份。先写作为保留基准的那一份。命令只输出数量、冲突数和容量提示，不输出原题、文件名或个人作答。
+
+```sh
+node bin/studyloop.mjs --compare-backups current.json old.json --format json
+```
 
 ## 参与开发
 

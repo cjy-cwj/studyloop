@@ -1,8 +1,12 @@
-import { byId, node, btn, group, fieldFor, downloadFile, shortDate } from './dom.mjs';
+import { byId, node, btn, group, fieldFor, downloadFile, shortDate, selectList } from './dom.mjs';
 import { templateCSV } from './lessons.mjs';
-import { parseBank, sourceQuestion, BANK_LIMIT } from '../lib/questions.mjs';
-import { readState, blankState, addBank, MAX_STATE } from '../lib/store.mjs';
-import { parseResponses, evaluateBank, renderReport } from '../lib/report.mjs';
+import { parseBank, BANK_LIMIT } from '../lib/questions.mjs';
+import { exerciseParts, partFile } from '../lib/parts.mjs';
+import { storedZip } from '../lib/zip.mjs';
+import { blankState, addBank } from '../lib/store.mjs';
+import { readBackupFile } from '../lib/recovery.mjs';
+import { previewRecovery, sampleRecovery } from './recovery-view.mjs';
+import { parseResponses, evaluateBank, reviewQuestions, renderReport } from '../lib/report.mjs';
 import { recordBatch } from '../lib/session.mjs';
 
 export function notifyUser(message) {
@@ -33,8 +37,37 @@ function saveJSON(name,value) {
   downloadFile(name + '.json',JSON.stringify(value),'application/json;charset=utf-8');
 }
 
-export function exportExercises(questions) {
-  saveJSON('studyloop-exercises-' + shortDate(), {questions:questions.map(sourceQuestion)});
+export function exportExercises(questions,showParts) {
+  const parts = exerciseParts(questions);
+  const base = 'studyloop-exercises-'+shortDate();
+  if (!parts.length) return notifyUser('没有可导出的题目');
+  if (parts.length===1) return downloadFile(base+'.json',parts[0].json,'application/json;charset=utf-8');
+  const archive = ()=>downloadFile(base+'.zip',
+    storedZip(new Map(parts.map((p,i)=>['studyloop/'+partFile(i,parts.length),p.json]))),'application/zip');
+  if (!showParts) return archive();
+  const reasons = new Set(parts.map(p=>p.reason));
+  const why = [];
+  if (reasons.has('duplicate')) why.push('同一课程中题干和选项相同的题已分开，保留了各自的答案。');
+  if (reasons.has('size')) why.push('已按文件大小分开，每份 JSON 不超过 1 MiB。');
+  if (reasons.has('count')) why.push('每份最多 600 题。');
+  const pick = node('select');
+  selectList(pick,parts.map(({first,last},i)=>[i,'第 '+(i+1)+' 份 · '+(first===last?'第 '+first+' 题':'第 '+first+'–'+last+' 题')]),0);
+  const detail = node('p','small');
+  detail.setAttribute('role','status');
+  pick.onchange = ()=>{
+    const {first,last,bytes} = parts[Number(pick.value)];
+    detail.textContent = (last-first+1)+' 题 · '+bytes.toLocaleString('zh-CN')+' 字节';
+  };
+  pick.onchange();
+  const save = btn('下载所选 JSON',()=>{
+    const i=Number(pick.value);
+    downloadFile(base+'-'+partFile(i,parts.length),parts[i].json,'application/json;charset=utf-8');
+  },'button outline compact','down');
+  showParts(group('export-parts',
+    node('h3','',questions.length+' 题分为 '+parts.length+' 份'),
+    node('p','small',why.join('')+'文件含答案和解析。解压后，在「导入题库」逐份选择 JSON。'),
+    group('action-row',btn('下载全部 ZIP',archive,'button primary','down')),
+    fieldFor('也可以只取其中一份',pick,'exercisePart'),detail,group('action-row',save)));
 }
 
 function template() {
@@ -42,7 +75,7 @@ function template() {
     'button outline compact','down');
 }
 
-export function createDialogs({db, onImport, onRestore, pause, temporary, onBatch}) {
+export function createDialogs({db, onImport, onRestore, onMerge, pause, temporary, onBatch}) {
   const dialog = byId('popup'), body = byId('dialogBody');
   function close() { if (dialog.open) dialog.close(); }
   function show(title,...parts) {
@@ -66,6 +99,9 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
     },'button danger');
     show(title,node('p','',message),report,
       group('action-row',btn('取消',close),proceed));
+  }
+  function exportBank(questions) {
+    exportExercises(questions,box=>show('分卷导出',box));
   }
   function importBank() {
     const title = node('input');
@@ -175,7 +211,7 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
       report.hidden=true;
       const result = evaluateBank(bank.questions,responses);
       const batchId = newId();
-      const wrong = bank.questions.filter((_,i)=>result.rows[i].status==='wrong');
+      const wrong = reviewQuestions(bank.questions,result);
       const output = node('p','info-box');
       const s = result.summary;
       output.textContent = '答对 '+s.correct+' 题，答错 '+s.wrong+' 题，跳过 '+s.skipped+' 题。当前为预览，还没有写入学习记录。';
@@ -197,7 +233,11 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
       apply.disabled=!s.attempted;
       const downloads = group('action-row',btn('下载批改报告',()=>downloadFile('studyloop-report-'+shortDate()+'.md',
         renderReport(result,'md'),'text/markdown;charset=utf-8'),'button outline compact','down'));
-      if (wrong.length) downloads.append(btn('导出错题',()=>exportExercises(wrong),'button outline compact','book'));
+      const parts = group('export-host');
+      if (wrong.length) downloads.append(btn('导出错题',()=>exportExercises(wrong,box=>{
+        parts.replaceChildren(box);
+        box.querySelector('button').focus();
+      }),'button outline compact','book'));
       const edit = btn('修改作答',()=>{ if (!apply.disabled || !s.attempted) enter(); },'link');
       for (const row of result.rows) {
         const item = node('details');
@@ -209,11 +249,15 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
         if (row.explanation) item.append(node('p','small',row.explanation));
         list.append(item);
       }
-      show('批改预览',node('h3','',bank.name),output,group('action-row',apply,edit),feedback,downloads,list);
+      show('批改预览',node('h3','',bank.name),output,group('action-row',apply,edit),feedback,downloads,parts,list);
     }
     enter();
   }
   function backup() { saveJSON('studyloop-backup-' + shortDate(),db.get()); }
+  function tryRecovery() {
+    const {current,old}=sampleRecovery();
+    previewRecovery(JSON.stringify(old),{example:current,show,close,openData:data});
+  }
   function data() {
     const state = db.get();
     const pick = node('input');
@@ -226,36 +270,32 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
       pick.value = '';
       pick.disabled = true;
       try {
-        if (file.size > MAX_STATE * 3) throw new Error('备份过大');
-        const raw = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        const raw=await readBackupFile(file);
         if (!dialog.open || !pick.isConnected) return;
-        replace(readState(raw));
+        previewRecovery(raw,{db,show,close,backup,onMerge,onRestore,temporary,notice:notifyUser});
       } catch(error) { showProblem(report,error); }
       finally { pick.disabled = false; }
     };
-    function replace(snapshot) {
-      const now = db.get().rev;
-      const incoming = snapshot || blankState();
-      const info = snapshot ? '备份有 ' + incoming.banks.length + ' 个自建题库、' +
-        incoming.records.length + ' 道已作答题和 ' + incoming.media.length + ' 个媒体引用。恢复将替换当前记录，音视频需重新关联。' :
-        '当前页面的课程进度、自建题库、错题记录和设置都会清空。电脑上的文件仍会保留。';
-      confirm(snapshot?'恢复学习数据':'清空本页数据',info + ' 建议先下载一份备份。',
-        snapshot?'确认替换':'确认清空',async()=>{
+    function clearData() {
+      const now = JSON.stringify(db.get());
+      confirm('清空本页数据','当前页面的课程进度、自建题库、错题记录和设置都会清空。电脑上的文件仍会保留。建议先下载一份备份。',
+        '确认清空',async()=>{
           await db.change(draft=>{
-            if (draft.rev !== now) throw new Error('数据已更新，请重新打开学习数据再操作');
-            Object.assign(draft,incoming);
+            if (JSON.stringify(draft) !== now) throw new Error('数据已更新，请重新打开学习数据再操作');
+            Object.assign(draft,blankState());
           });
           onRestore();
-          notifyUser(snapshot?'已恢复学习数据':'本页数据已清空');
+          notifyUser('本页数据已清空');
         });
     }
     show('学习数据',
       node('p','',state.media.length + ' 个媒体引用 · ' + state.banks.length + ' 个自建题库 · 已练 ' + state.records.length + ' 题'),
       node('p','small', (temporary?'当前仅临时保存，关闭页面前请导出。':'每个浏览器和页面地址的存储空间可能不同。') +
         ' 备份包含文件名、进度、题库及作答记录，不含音视频内容。请妥善保管。'),
-      group('action-row',btn('下载备份',backup,'button primary','down')),
+      group('action-row',btn('下载备份',backup,'button primary','down'),btn('试算两份示例',tryRecovery,'link')),
       fieldFor('从 StudyLoop 备份恢复',pick,'restoreFile'), report,
-      group('action-row',btn('清空本页数据',()=>replace(null),'button danger compact','trash')));
+      node('p','small','先看恢复预览，可以只补入本机缺少的内容。整份替换需要单独确认。'),
+      group('action-row',btn('清空本页数据',clearData,'button danger compact','trash')));
   }
   function help() {
     const repo = node('a','link','项目源码');
@@ -278,10 +318,10 @@ export function createDialogs({db, onImport, onRestore, pause, temporary, onBatc
       node('h3','','整组批改'),
       node('p','small','点题库旁的「批量批改」，按顺序每行填一个作答，跳过请留空行。可以先查看批改报告、单独导出错题。点「计入我的练习」后才会更新作答记录。'),
       node('h3','','存储和隐私'),
-      node('p','small','记录写在本机浏览器里。清理网站数据、切换设备或移动离线页面前，先导出备份。请只使用自己有权使用的课程和练习。'),
+      node('p','small','记录写在本机浏览器里。清理网站数据、切换设备或移动离线页面前，先导出备份。恢复时可只补入缺少的课程、题库或练习记录。整份替换会覆盖本机记录。请只使用自己有权使用的课程和练习。'),
       group('action-row',template(),repo));
   }
   byId('dataBtn').onclick = data;
   byId('helpBtn').onclick = help;
-  return {confirm,importBank,batch,close};
+  return {confirm,importBank,batch,exportBank,tryRecovery,close};
 }

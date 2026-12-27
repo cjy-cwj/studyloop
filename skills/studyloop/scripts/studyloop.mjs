@@ -197,6 +197,12 @@ function identity(q) {
   return JSON.stringify([q.lesson, q.question, [...q.options].sort(), normalized]);
 }
 
+// Import permits one key per prompt, while history may retain different
+// answer keys for the same prompt. Keep the export boundary in sync.
+function promptKey(q) {
+  return JSON.stringify([q.lesson, q.question, [...q.options].sort()]);
+}
+
 function validateBank(items) {
   if (!Array.isArray(items) || !items.length) throw new Error('题库为空');
   if (items.length > MAX_QUESTIONS) throw new Error('每组最多 600 题');
@@ -204,7 +210,7 @@ function validateBank(items) {
   return items.map((item, index) => {
     try {
       const q = parseItem(item);
-      const key = JSON.stringify([q.lesson, q.question, [...q.options].sort()]);
+      const key = promptKey(q);
       if (seen.has(key)) throw new Error('和第 ' + seen.get(key) + ' 题重复，请保留一份');
       seen.set(key, index + 1);
       return q;
@@ -272,6 +278,66 @@ function answerText(q) {
   return q.options.length ? [...q.answer].map(c => c + '. ' + q.options[LETTERS.indexOf(c)]).join('、') : q.answer;
 }
 
+// lib/parts
+// Keep each standalone JSON bank within the input budget even if a shell
+// appends CRLF and a UTF-8 BOM. Count encoded, escaped text, not characters.
+const PART_LIMIT = BANK_LIMIT - 5;
+function exerciseParts(questions) {
+  if (!Array.isArray(questions) || questions.length > 3000) throw Error('每次最多整理 3000 道练习');
+  const encoder = new TextEncoder();
+  const start = '{"questions":[', end = ']}';
+  const fixed = start.length + end.length;
+  const parts = [], seen = new Set();
+  let first = 1, bytes = fixed, rows = [];
+  function finish(reason) {
+    if (!rows.length) return;
+    const last = first + rows.length - 1;
+    parts.push({first,last,bytes,reason,json:start+rows.join(',')+end});
+    first = last + 1;
+    bytes = fixed;
+    seen.clear();
+    rows = [];
+  }
+  for (const q of questions) {
+    const key = promptKey(q);
+    const row = JSON.stringify(sourceQuestion(q));
+    const size = encoder.encode(row).byteLength;
+    if (fixed + size > PART_LIMIT) throw Error('有单道题超过文件大小上限');
+    if (seen.has(key)) finish('duplicate');
+    else if (rows.length === MAX_QUESTIONS) finish('count');
+    else if (bytes + 1 + size > PART_LIMIT) finish('size');
+    bytes += size + Number(rows.length > 0);
+    rows.push(row);
+    seen.add(key);
+  }
+  finish('end');
+  return parts;
+}
+
+function partFile(index,total) {
+  if (!Number.isInteger(total) || total < 1 || total > 3000 ||
+      !Number.isInteger(index) || index < 0 || index >= total) throw Error('分卷编号无效');
+  const width = Math.max(2,String(total).length);
+  return 'part-'+String(index+1).padStart(width,'0')+'-of-'+String(total).padStart(width,'0')+'.json';
+}
+
+function renderReviewParts(questions,part) {
+  const parts = exerciseParts(questions);
+  if (part === 'list') {
+    const list = parts.map(({first,last,bytes},i)=>({number:i+1,first,last,bytes,file:partFile(i,parts.length)}));
+    return JSON.stringify({questions:questions.length,parts:list},null,2);
+  }
+  if (part === undefined) {
+    if (!parts.length) return '{"questions":[]}';
+    if (parts.length > 1) throw Error('错题需分为 '+parts.length+' 份。先用 --part list 查看范围，再分别加 --part 1 至 --part '+parts.length+' 导出');
+    return parts[0].json;
+  }
+  if (typeof part !== 'string' || !/^[1-9]\d{0,3}$/u.test(part) || Number(part) > parts.length) {
+    throw Error(parts.length ? '请用 --part list 查看分卷，或填写 1 至 '+parts.length+' 的分卷编号' : '本次没有错题，无可导出的分卷');
+  }
+  return parts[Number(part)-1].json;
+}
+
 // lib/report
 function parseResponses(source, questions) {
   if (typeof source!=='string' || new TextEncoder().encode(source).length > BANK_LIMIT) throw new Error('作答文件最大 1 MiB');
@@ -322,10 +388,13 @@ function evaluateBank(questions, responses=null) {
   return {mode:responses?'grade':'demo',summary,rows};
 }
 
-function reviewBank(questions, report) {
+function reviewQuestions(questions, report) {
   if (report.mode!=='grade') throw new Error('整理错题需要提供作答文件');
-  const items = questions.filter((_,i)=>report.rows[i].status==='wrong').map(sourceQuestion);
-  return { questions:items };
+  return questions.filter((_,i)=>report.rows[i].status==='wrong');
+}
+
+function reviewBank(questions, report) {
+  return { questions:reviewQuestions(questions,report).map(sourceQuestion) };
 }
 
 function plain(value) {
@@ -355,6 +424,307 @@ function renderReport(report,format='text') {
     if (item.explanation) body.push('解析  '+item.explanation);
     for (const line of plain(body.join('\n')).split('\n')) lines.push((md?'    ':'')+line);
   }
+  return lines.join('\n');
+}
+
+// lib/queue
+const FILE_TYPES = /\.(?:mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|m4v|webm|mov|ogv)$/iu;
+const MAX_MEDIA = 200;
+const PLAY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+const FOLLOW_MODES = ['queue', 'practice', 'demo', 'stop'];
+
+function orderMedia(files) {
+  const compare = new Intl.Collator('zh-Hans', { numeric: true, sensitivity: 'base' });
+  return [...files].sort((a,b) => compare.compare(a.name, b.name));
+}
+
+async function mediaEntry(file) {
+  if (!file || !FILE_TYPES.test(file.name) || !file.size || file.name.length > 512) {
+    throw new Error('无法识别媒体文件：' + (file?.name ?? '未知'));
+  }
+  if (!globalThis.crypto?.subtle) throw new Error('请在新版浏览器里打开离线版，或使用 HTTPS / localhost');
+  // A bounded fingerprint for reconnecting files without persisting any media.
+  const text = JSON.stringify([file.name, file.size, file.lastModified]);
+  const width = 32768;
+  const samples = file.size <= width * 3 ? [file] :
+    [0, Math.floor((file.size - width) / 2), file.size - width].map(at => file.slice(at, at + width));
+  const bytes = await new Blob([text, ...samples]).arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return { id: 'm-' + [...digest].map(n => n.toString(16).padStart(2,'0')).join(''),
+    name: file.name, size: file.size, modified: file.lastModified };
+}
+
+function mergeMedia(existing, additions) {
+  const result = new Map(existing.map(i => [i.id, i]));
+  for (const entry of additions) result.set(entry.id, entry);
+  if (result.size > MAX_MEDIA) throw new Error('单个队列最多 200 个文件，请先移除不需要的项目');
+  return [...result.values()];
+}
+
+function recordPosition(state, id, position, duration, ended = false) {
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return false;
+  if (!/^s[1-3]$/u.test(id) && !state.media.some(e => e.id === id)) return false;
+  const bounded = Math.max(0, Math.min(position, duration));
+  const old = state.marks[id];
+  const complete = Boolean(old?.complete || (ended && bounded >= duration - 0.1));
+  state.marks[id] = { position: bounded, duration, complete };
+  return true;
+}
+
+function resumeAt(mark, duration) {
+  if (!mark || !Number.isFinite(duration) || duration <= 0 || Math.abs(duration - mark.duration) > 1) return 0;
+  if (mark.position >= duration - 0.1) return 0;
+  return Math.max(0, Math.min(mark.position, duration));
+}
+
+function afterLesson(mode, hasQuestions, next) {
+  if (mode === 'stop') return 'stop';
+  if (hasQuestions && (mode === 'practice' || mode === 'demo')) return mode;
+  return next ? 'next' : 'finish';
+}
+
+function gate() {
+  let epoch = 0;
+  return { revoke: () => { epoch++; }, issue: () => {
+    const mine = ++epoch;
+    return () => epoch === mine;
+  } };
+}
+
+// lib/store
+const STORAGE_KEY = 'studyloop.local.v1';
+const MAX_STATE = 4700000;
+
+function blankState() {
+  return { format: 'StudyLoop/1', rev: 0, media: [], marks: {}, records: [], banks: [],
+    current: { intro: 's1', local: '', shelf: 'intro', bank: 'intro' },
+    settings: { rate: 1, follow: 'queue', explain: 6 } };
+}
+
+const requireValid = flag => { if (!flag) throw new Error('备份内容不完整或版本不匹配'); };
+const finite = value => Number.isFinite(value) && value >= 0;
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const string = (value,max) => typeof value === 'string' && value.length <= max && value.isWellFormed();
+const items = (input,max) => { requireValid(Array.isArray(input) && input.length <= max); return input; };
+function storedQuestion(q) {
+  if (q?.solved !== true) return q;
+  requireValid(Array.isArray(q.options) && typeof q.question==='string');
+  return sourceQuestion(q);
+}
+const validateItem = q => validateBank([storedQuestion(q)])[0];
+
+function readState(raw) {
+  if (typeof raw !== 'string' || raw.length > MAX_STATE) throw new Error('备份过大，请使用本应用导出的 JSON 文件');
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error('备份不是有效的 JSON 文件'); }
+  requireValid(data?.format === 'StudyLoop/1' && data.current && data.settings && data.marks &&
+    !Array.isArray(data.marks) && typeof data.marks === 'object' && integer(data.rev));
+  const state = blankState();
+  state.rev = data.rev;
+  const ids = new Set(['s1','s2','s3']);
+  for (const e of items(data.media, MAX_MEDIA)) {
+    requireValid(e && string(e.id, 66) && /^m-[a-f0-9]{64}$/u.test(e.id) && !ids.has(e.id) &&
+      string(e.name,512) && FILE_TYPES.test(e.name) && integer(e.size) && e.size > 0 && Number.isSafeInteger(e.modified));
+    ids.add(e.id);
+    state.media.push({id:e.id, name:e.name, size:e.size, modified:e.modified});
+  }
+  for (const [id,mark] of Object.entries(data.marks)) {
+    requireValid(ids.has(id) && mark && finite(mark.position) && finite(mark.duration) &&
+      mark.duration > 0 && mark.position <= mark.duration && typeof mark.complete === 'boolean');
+    state.marks[id] = {position:mark.position, duration:mark.duration, complete:mark.complete};
+  }
+  const bankIds = new Set(['intro','math']);
+  for (const bank of items(data.banks,20)) {
+    requireValid(bank && string(bank.id,80) && /^b-[a-z0-9-]+$/u.test(bank.id) && !bankIds.has(bank.id) &&
+      string(bank.name,100) && bank.name.trim());
+    const questions = validateBank(items(bank.questions,600).map(storedQuestion));
+    state.banks.push({id:bank.id, name:bank.name, questions});
+    bankIds.add(bank.id);
+  }
+  const seen = new Set();
+  for (const r of items(data.records,3000)) {
+    requireValid(r && integer(r.hits) && integer(r.tries) && r.tries > 0 && r.hits <= r.tries &&
+      typeof r.firstHit === 'boolean' && (r.firstHit ? r.hits > 0 : r.tries > r.hits) &&
+      integer(r.streak) && r.streak <= r.hits && integer(r.lastAt) && string(r.token,150) && string(r.lastWrong,2000));
+    const q = validateItem(r.q);
+    const id = identity(q);
+    requireValid(!seen.has(id));
+    seen.add(id);
+    state.records.push({q, tries:r.tries, hits:r.hits, streak:r.streak, lastAt:r.lastAt,
+      lastWrong:r.lastWrong, token:r.token, firstHit:r.firstHit});
+  }
+  const { intro, local, shelf, bank } = data.current, { rate, follow, explain } = data.settings;
+  requireValid(['s1','s2','s3'].includes(intro) && (local === '' || state.media.some(o => o.id === local))
+    && ['intro','local'].includes(shelf) && bankIds.has(bank)
+    && PLAY_RATES.includes(rate) && FOLLOW_MODES.includes(follow) && [3,6,10].includes(explain));
+  state.current = {intro,local,shelf,bank};
+  state.settings = {rate,follow,explain};
+  return state;
+}
+
+function addBank(state, bank) {
+  if (state.banks.length >= 20) throw new Error('已有 20 个题库，请先备份并移除不用的题库');
+  if (state.banks.some(row => row.name === bank.name)) throw new Error('已有同名题库，请改用其他名称');
+  state.banks.push(bank);
+  state.current.bank = bank.id;
+}
+
+// Re-read under a Web Lock before every mutation. Commit to storage before
+// replacing the in-memory snapshot, so a quota error preserves the prior data.
+function createStore(storage, lock = job => job()) {
+  let state = blankState(), raw = null;
+  function refresh() {
+    const saved = storage.getItem(STORAGE_KEY);
+    if (saved === raw) return false;
+    state = saved == null ? blankState() : readState(saved);
+    raw = saved;
+    return true;
+  }
+  refresh();
+  function change(edit) {
+    return lock(() => {
+      refresh();
+      const draft = structuredClone(state);
+      if (edit(draft) === false) return false;
+      draft.rev = state.rev + 1;
+      if (!Number.isSafeInteger(draft.rev)) throw Error('记录版本已达上限，请先下载备份。原记录已保留');
+      const next = JSON.stringify(draft);
+      if (next.length > MAX_STATE) throw new Error('本机记录已接近上限，原记录已保留。请备份后整理题库');
+      if (storage.getItem(STORAGE_KEY) !== raw) throw new Error('记录刚在其他页面更新，请重试');
+      try { storage.setItem(STORAGE_KEY, next); }
+      catch { throw new Error('本机存储空间不足或不可写，原记录已保留。请先备份'); }
+      raw = next;
+      state = draft;
+      return true;
+    });
+  }
+  return { get: () => state, refresh, change };
+}
+
+// lib/recovery
+function recoveryCounts(s) {
+  return {media:s.media.length,marks:Object.keys(s.marks).length,banks:s.banks.length,records:s.records.length};
+}
+
+async function readBackupFile(file) {
+  if (!Number.isSafeInteger(file?.size) || file.size<=0 || file.size>MAX_STATE*3) {
+    throw Error('备份为空或过大，请选择 StudyLoop 导出的 JSON');
+  }
+  const bytes=await file.arrayBuffer();
+  if (bytes.byteLength!==file.size) throw Error('文件读取不完整，请重新选择');
+  try { return new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
+  catch { throw Error('备份文件需要 UTF-8 编码'); }
+}
+
+// Compare the exact state the user reviewed, not just the revision counter.
+// Another tab can clear storage and subsequently reach the same revision.
+function recoveryPlan(live,raw) {
+  const source=readState(raw);
+  const original=JSON.stringify(live);
+  const local=readState(original);
+  const extra={media:[],marks:{},banks:[],records:[]};
+  const mismatched=new Set();
+  const byId=new Map(local.media.map(m=>[m.id,m]));
+  for (const media of source.media) {
+    const hit=byId.get(media.id);
+    if (!hit) extra.media.push(media);
+    else if (hit.name!==media.name || hit.size!==media.size || hit.modified!==media.modified) {
+      mismatched.add(media.id);
+    }
+  }
+  for (const [id,mark] of Object.entries(source.marks)) {
+    if (!mismatched.has(id) && !Object.hasOwn(local.marks,id)) extra.marks[id]=mark;
+  }
+
+  const nameKey=name=>name.trim().normalize('NFC');
+  const byBankId=new Map(local.banks.map(b=>[b.id,b]));
+  const byName=new Map(local.banks.map(b=>[nameKey(b.name),b]));
+  const conflicts=[];
+  for (const bank of source.banks) {
+    const key=nameKey(bank.name);
+    const idHit=byBankId.get(bank.id), nameHit=byName.get(key);
+    if (idHit || nameHit) {
+      const hit=idHit || nameHit;
+      if ((idHit && nameHit && idHit!==nameHit) || key!==nameKey(hit.name) ||
+          JSON.stringify(hit.questions)!==JSON.stringify(bank.questions)) conflicts.push(bank.name);
+      continue;
+    }
+    extra.banks.push(bank);
+    byBankId.set(bank.id,bank);
+    byName.set(key,bank);
+  }
+  const seen=new Set(local.records.map(r=>identity(r.q)));
+  for (const rec of source.records) {
+    if (!seen.has(identity(rec.q))) extra.records.push(rec);
+  }
+  const counts={local:recoveryCounts(local),backup:recoveryCounts(source),add:recoveryCounts(extra)};
+  const version=local.rev+1;
+  function checkDraft(draft) {
+    if (JSON.stringify(draft)!==original) throw Error('预览后本机记录已更新。请重新选择备份，再核对一次。');
+  }
+  function fits(candidate) {
+    if (!Number.isSafeInteger(version)) return '当前版本计数过大，请先下载本机备份';
+    if (JSON.stringify({...candidate,rev:version}).length>MAX_STATE) return '超出本机记录大小限制';
+    return '';
+  }
+  const replacementProblem=fits(source);
+  function select(selected) {
+    // Omitted or malformed fields must never turn on an unselected category.
+    const media=selected?.media===true, banks=selected?.banks===true, records=selected?.records===true;
+    const additions={
+      media:media?extra.media:[],marks:media?extra.marks:{},
+      banks:banks?extra.banks:[],records:records?extra.records:[]
+    };
+    const add=recoveryCounts(additions);
+    const next={...local,media:[...local.media,...additions.media],marks:{...local.marks,...additions.marks},
+      banks:[...local.banks,...additions.banks],records:[...local.records,...additions.records]};
+    let problem='';
+    if (!Object.values(add).some(n=>n>0)) problem='所选内容没有可补入的新记录';
+    else if (next.media.length>MAX_MEDIA) problem='合计超过 200 个媒体引用';
+    else if (next.banks.length>20) problem='合计超过 20 个自建题库';
+    else if (next.records.length>3000) problem='合计超过 3000 道已练习题目';
+    else problem=fits(next);
+    return {add,problem,apply(draft) {
+      checkDraft(draft);
+      if (problem) throw Error(problem);
+      // Preserve the current course, playback rules, active bank and every
+      // existing record. Nothing is written until the store commits the draft.
+      const patch=structuredClone(additions);
+      draft.media.push(...patch.media);
+      Object.assign(draft.marks,patch.marks);
+      draft.banks.push(...patch.banks);
+      draft.records.push(...patch.records);
+      return true;
+    }};
+  }
+  function replace(draft) {
+    checkDraft(draft);
+    if (replacementProblem) throw Error(replacementProblem);
+    Object.assign(draft,structuredClone(source),{rev:local.rev});
+    return true;
+  }
+  return {counts,conflicts,blockedMedia:mismatched.size,select,replace,replacementProblem};
+}
+
+// Only aggregate numbers and a fixed capacity message can leave the CLI.
+// Do not print filenames, bank titles, timestamps, prompts or answers.
+function compareBackups(current,backup,format='text') {
+  if(!['text','json'].includes(format)) throw Error('比较备份只支持 text 或 json');
+  let plan;
+  try {
+    plan=recoveryPlan(readState(current),backup);
+  } catch {
+    throw Error('请使用两份完整、有效的 StudyLoop 备份');
+  }
+  const all=plan.select({media:true,banks:true,records:true});
+  const result={counts:plan.counts,bankConflicts:plan.conflicts.length,mediaConflicts:plan.blockedMedia,
+    canAddAll:!all.problem,notice:all.problem};
+  if (format==='json') return JSON.stringify(result,null,2);
+  const fields=[['media','媒体引用'],['marks','课程断点'],['banks','自建题库'],['records','已练题目']];
+  const lines=['只读比较 · 将第二份补入第一份','项目\t第一份\t第二份\t可新增'];
+  for(const [key,label] of fields) lines.push([label,plan.counts.local[key],plan.counts.backup[key],all.add[key]].join('\t'));
+  lines.push('跳过的冲突项为 '+result.bankConflicts+' 个题库、'+result.mediaConflicts+' 个媒体引用。');
+  lines.push((all.problem || '全部所选内容在应用的容量限制内')+'。未改动文件。');
   return lines.join('\n');
 }
 
@@ -538,28 +908,31 @@ function captionQuestions(cues,terms) {
 import { createReadStream } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-const version = '0.2.0';
+const version = '0.3.0';
 const help = `StudyLoop ${version}
-  node studyloop.mjs BANK [--answers FILE] [--format text|md|json|review]
+  node studyloop.mjs BANK [--answers FILE] [--format text|md|json|review] [--part list|N]
   node studyloop.mjs --captions FILE [--find WORDS] [--format text|md|json]
   node studyloop.mjs --captions FILE --term WORD --term WORD [--term WORD] --format json
+  node studyloop.mjs --compare-backups CURRENT BACKUP [--format text|json]
   node studyloop.mjs --help
   node studyloop.mjs --version
 
 BANK 为 UTF-8 CSV、TSV、JSON 或每行一个算式的文本。
 --answers 接受等长 JSON 数组或每行一个作答的文本。空行 / null 表示跳过。
 --format review 只导出答错的题，全部答对时 questions 为空。
+--part list 列出错题分卷和范围，--part 1 只导出第一份。仅适用于 --format review。
 --captions 读取 UTF-8 SRT 或 WebVTT，--find 按同一句中所有关键词匹配。可用 - 表示标准输入。
 --term 指定 2 至 8 个字幕原词，为每个词选一句字幕，输出可导入的选择题 JSON。
+--compare-backups 只读比较两份 StudyLoop 备份。按向第一份补入第二份的方向统计，已有记录以第一份为准。
 任一文件名可用 - 从标准输入读取。结果写到标准输出，文件不会被修改。`;
 
-async function readInput(name) {
+async function readInput(name,limit=BANK_LIMIT) {
   const stream = name==='-'?process.stdin:createReadStream(name);
   const chunks = [];
   let size = 0;
   for await (const chunk of stream) {
     size += chunk.byteLength;
-    if (size>BANK_LIMIT) throw new Error('每个输入最多 1 MiB');
+    if (size>limit) throw new Error(limit===BANK_LIMIT?'每个输入最多 1 MiB':'备份过大');
     chunks.push(chunk);
   }
   try { return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)); }
@@ -571,11 +944,28 @@ async function main() {
     allowPositionals:true, strict:true, options:{
       help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},
       captions:{type:'string'},find:{type:'string'},term:{type:'string',multiple:true},
-      answers:{type:'string',short:'a'},format:{type:'string',short:'f',default:'text'}
+      answers:{type:'string',short:'a'},format:{type:'string',short:'f',default:'text'},part:{type:'string'},
+      'compare-backups':{type:'boolean'}
     }
   });
   if (values.help) return help;
   if (values.version) return version;
+  if (values['compare-backups']) {
+    if (positionals.length!==2 || positionals.some(f=>!f) || positionals.every(f=>f==='-') ||
+        ['part','answers','captions','term','find'].some(k=>values[k]!==undefined) ||
+        !['text','json'].includes(values.format)) {
+      throw Error('请用 --compare-backups 当前.json 备份.json，可选 --format text 或 json。标准输入只能使用一次');
+    }
+    const input=[];
+    for(const path of positionals) {
+      try { input.push(await readInput(path,MAX_STATE*3)); }
+      catch { throw Error('无法读取第 '+(input.length+1)+' 份备份，请检查文件、大小和 UTF-8 编码'); }
+    }
+    return compareBackups(input[0],input[1],values.format);
+  }
+  if (values.part!==undefined && (values.captions!==undefined || values.format!=='review')) {
+    throw Error('--part 仅适用于题库批改的 --format review');
+  }
   if (values.captions!==undefined) {
     if (!values.captions || positionals.length || values.answers!==undefined) throw Error('字幕模式请只指定一个字幕文件，不可同时指定题库或作答');
     if (!['text','md','json'].includes(values.format)) throw Error('字幕只支持 text、md、json');
@@ -594,7 +984,10 @@ async function main() {
   const questions = parseBank(await readInput(positionals[0]));
   const answers = values.answers?parseResponses(await readInput(values.answers),questions):null;
   const report = evaluateBank(questions,answers);
-  return values.format==='review'?JSON.stringify(reviewBank(questions,report),null,2):renderReport(report,values.format);
+  if (values.format==='review') {
+    return renderReviewParts(reviewQuestions(questions,report),values.part);
+  }
+  return renderReport(report,values.format);
 }
 
 try { console.log(await main()); }

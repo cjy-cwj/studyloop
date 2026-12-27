@@ -43,7 +43,13 @@ Expressions accept decimals, signs, parentheses, percentages, and the four arith
 
 Open `StudyLoop.html` in a current browser. The page needs no account, remote model, library or build tool. It keeps progress, question banks, file metadata and answer history in local browser storage. Reselect the original media to resume after reopening the page. Media format support and autoplay depend on the browser.
 
-Use **学习数据** → **下载备份** to export a JSON backup. Restoring replaces the current records. Backups contain private answers and file names. Keep them out of public bug reports. The player does not send progress or submissions to course platforms.
+Use **学习数据** → **下载备份** to export a JSON backup. Backups contain private answers and file names. Keep them out of public bug reports. The player does not send progress or submissions to course platforms.
+
+Try [a two-backup preview](https://cjy-cwj.github.io/studyloop/#recover) with fictional data. Pick only **练习记录** and click **试算补入**. The example grows from one practiced question to three and retains the first lesson's eight-second bookmark. Nothing is saved by the example.
+
+To import your own backup, choose a StudyLoop JSON file under **学习数据**. Review the local, incoming and added counts. **确认补入** adds missing items only. It keeps your playback settings and existing bookmarks. A matching question keeps its local history without adding attempts. A bank with a matching name or ID is skipped. **改用整份备份替换…** opens a separate full replacement confirmation, covering all categories, even unchecked ones. Save a copy first. Reselect media files and captions as needed.
+
+For a portable exercise set, choose **错题本** → **导出本组题目**. When size, question count or duplicate prompts require multiple files, download one JSON or a ZIP of all the parts. Extract the ZIP first. Each JSON contains an answer key and can be imported separately.
 
 ## CLI and Skill
 
@@ -56,5 +62,9 @@ node bin/studyloop.mjs examples/math.txt -a examples/answers.json -f review
 ```
 
 The sample has five positions, with three correct, one wrong and one skipped. The review command outputs just the missed exercise. For an agent that supports `SKILL.md`, extract the `studyloop` folder from the Skill ZIP into its skills directory. For a Codex project, use `.agents/skills/studyloop/`. Run the bundled `scripts/studyloop.mjs` directly in other environments.
+
+For a large review export, pass `--part list` to `--format review`, then request each part separately with `--part 1` and so on. The part list gives one-based positions within the missed questions.
+
+Run `node bin/studyloop.mjs --compare-backups current.json old.json --format json` to compare two local backups without printing prompts, answers or filenames. The first argument is the baseline. Reversing the arguments can change the count of additions. The command never writes to either file.
 
 To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md). Licensed under [MIT](../LICENSE).

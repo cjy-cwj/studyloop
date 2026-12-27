@@ -1,5 +1,5 @@
 import { byId, node, btn, iconButton, ico, group, selectList } from './dom.mjs';
-import { newId, notifyUser, exportExercises } from './tools.mjs';
+import { newId, notifyUser } from './tools.mjs';
 import { newPractice, currentQuestion, saveResponse, respond, advance, practiceSummary, stats, isPending } from '../lib/session.mjs';
 import { LETTERS, answerText } from '../lib/questions.mjs';
 import { builtInBanks } from './lessons.mjs';
@@ -101,7 +101,7 @@ export function createPractice({db,dialogs,navigate,view,onStats,continueCourse}
               onStats();
               home();
             }),'trash');
-          actions.append(iconButton('导出题库 ' + bank.name,()=>exportExercises(bank.questions),'down'),remove);
+          actions.append(iconButton('导出题库 ' + bank.name,()=>dialogs.exportBank(bank.questions),'down'),remove);
         }
         list.append(group('bank-row',open,actions));
       }
@@ -322,12 +322,7 @@ export function createPractice({db,dialogs,navigate,view,onStats,continueCourse}
     const start = btn(list.length>60?'练前 60 题':'开始重练',()=>request(batch,'错题重练'),'button primary','loop');
     start.disabled = !batch.length;
     const tools = group('between review-actions',filters);
-    if (list.length) {
-      for (let from=0;from<list.length;from+=600) {
-        const label = list.length<=600?'导出本组题目':'导出第 '+(from+1)+'–'+Math.min(from+600,list.length)+' 题';
-        tools.append(btn(label,()=>exportExercises(list.slice(from,from+600).map(r=>r.q)),'link'));
-      }
-    }
+    if (list.length) tools.append(btn('导出本组题目',()=>dialogs.exportBank(list.map(r=>r.q)),'link'));
     const rows = group('review-list');
     if (!list.length) rows.append(group('panel empty',ico('book'),
       node('h2','',archive?'还没有已掌握的错题':'暂时没有待复习的题目'),
@@ -357,6 +352,6 @@ export function createPractice({db,dialogs,navigate,view,onStats,continueCourse}
       if (byId('remaining')) byId('remaining').textContent = '已暂停';
     }
   });
-  return { request, reset, suspend, busy:()=>saving,
+  return { request, reset, suspend, busy:()=>saving, atHome:()=>!round && !saving,
     render:section=>{ if (section==='practice') present(); if (section==='review') review(); } };
 }

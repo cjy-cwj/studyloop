@@ -1,4 +1,4 @@
 interface:
   display_name: "StudyLoop 学练助手"
-  short_description: "用本地字幕定位原句、出自测题，批改练习并把错题整理成重练题库"
+  short_description: "用字幕出题，批改练习，分卷整理错题，只读比较两份学习备份"
   default_prompt: "用 $studyloop 批改我提供的练习和作答，解释错因并整理可重练的错题。"
