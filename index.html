@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="StudyLoop 在本机连播课程、批量演示四则运算、批改自备题库并整理错题。无需注册。">
 <meta name="theme-color" content="#f6f7f2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-gt2Gcu1QJ/K2ke4kCRGNZsrCFOgEOQAfvEIJdcXWui8='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-2sGCkmpi8cnNw6SvfdsEZGGe+p1vnU9E/dbzFx1IyTM='; media-src blob:; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <title>StudyLoop · 学练助手</title>
 <style>
 :root{
@@ -353,6 +353,15 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
   .cue-utils{gap:4px 12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.foot .site-tools{align-items:baseline;justify-content:center;gap:0 20px}
+.site-tools a,.site-tools summary{padding-block:9px;cursor:pointer;white-space:nowrap}
+.site-tools summary{width:fit-content}
+.site-tools details .inline{gap:0 18px}
+@media(max-width:640px){
+  .foot .site-tools{justify-content:flex-start}
+  .foot .site-tools details[open]{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -493,7 +502,7 @@ dialog::backdrop{background:#102b24a3;backdrop-filter:blur(3px)}
 <section id="page-practice" hidden aria-label="练习"></section>
 <section id="page-review" hidden aria-label="错题本"></section>
 </main>
-<footer class="frame foot"><span id="saveBadge"><i data-icon="lock"></i>仅保存在本机</span><div>
+<footer class="frame foot"><span id="saveBadge"><i data-icon="lock"></i>仅保存在本机</span><nav class="inline site-tools" aria-label="下载 StudyLoop"><a class="link" href="https://github.com/cjy-cwj/studyloop/releases/download/v0.3.0/StudyLoop.html">下载离线版</a><a class="link" href="https://github.com/cjy-cwj/studyloop/releases/download/v0.3.0/studyloop-skill.zip">下载 Skill</a><details><summary class="link">备用下载</summary><div class="inline"><a href="./StudyLoop.html" download>离线网页 ↓</a><a href="./studyloop-skill.zip" download>Skill ZIP ↓</a></div></details></nav><div>
   <button id="helpBtn" class="link">使用说明</button><span class="divider">/</span><span>v0.3.0</span>
 </div></footer>
 <div id="toast" role="status" hidden></div>
@@ -3197,16 +3206,6 @@ function openStorage() {
 
 function startApp() {
   for (const el of document.querySelectorAll('i[data-icon]')) el.replaceWith(ico(el.dataset.icon));
-  if (location.protocol==='https:' && location.hostname==='cjy-cwj.github.io') {
-    const tools = group('inline site-tools');
-    for (const [label,file] of [['下载离线版','StudyLoop.html'],['下载 Skill','studyloop-skill.zip']]) {
-      const link = node('a','link',label);
-      link.href = './'+file;
-      link.download = file;
-      tools.append(link);
-    }
-    byId('saveBadge').after(tools);
-  }
   const {db,temporary} = openStorage();
   const labels = [['learn','课程','learn'],['practice','练习','test'],['review','错题本','book']];
   const tabs = new Map(), sources = new Map(), imports = gate();
